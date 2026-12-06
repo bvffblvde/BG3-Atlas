@@ -59,6 +59,14 @@ describe("mod Lua files", () => {
     expect(boot.indexOf("Client/Guard.lua")).toBeLessThan(boot.indexOf("Client/Layer.lua"));
   });
 
+  it("layer can move the icons of one point in place and the bootstrap loads movers after the layer", () => {
+    const src = readFileSync(path.join(luaRoot, "Client", "Layer.lua"), "utf8");
+    const boot = readFileSync(path.join(luaRoot, "BootstrapClient.lua"), "utf8");
+    expect(src).toContain("function Layer.MovePoint(pt)");
+    expect(src).toContain("pointObjects[labelPid] = {}");
+    expect(boot.indexOf("Client/Movers.lua")).toBeGreaterThan(boot.indexOf("Client/Layer.lua"));
+  });
+
   it("layer hides the vanilla legend only on the journal map pages", () => {
     const src = readFileSync(path.join(luaRoot, "Client", "Layer.lua"), "utf8");
     expect(src).toContain('Layer.LegendWidgets = { JournalMap = true, JournalMap_c = true }');

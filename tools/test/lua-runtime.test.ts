@@ -425,3 +425,15 @@ describe("Guard.Settled", () => {
     expect(g('G.Settled(st, { "A", "B", "C" }, 0, 500) G.Settled(st, { "A", "B" }, 100, 500) local a = G.Settled(st, { "A" }, 400, 500) local b = G.Settled(st, { "A" }, 800, 500) local c = G.Settled(st, { "A" }, 900, 500) return tostring(a) .. tostring(b) .. tostring(c)')).toBe("falsefalsetrue");
   });
 });
+
+describe("Movers", () => {
+  const stub = "BG3Atlas.World = { Ready = function() return false end }\nExt.Timer = { WaitFor = function() end }\nExt.Events = { SessionLoaded = { Subscribe = function() end } }\n";
+
+  it("moves a character only when it is farther than the threshold from its point", () => {
+    expect(run(["Movers.lua"], '(function() local M = BG3Atlas.Movers local pt = { x = 10, y = 10 } return tostring(M.Moved(pt, 11, 12, 3)) .. tostring(M.Moved(pt, 13, 13, 3)) end)()', stub)).toBe("falsetrue");
+  });
+
+  it("tracks only character categories", () => {
+    expect(run(["Movers.lua"], '(function() local M = BG3Atlas.Movers return tostring(M.Tracked.trader) .. tostring(M.Tracked.quest_npc) .. tostring(M.Tracked.boss) .. tostring(M.Tracked.animal) .. tostring(M.Tracked.chest) end)()', stub)).toBe("truetruetruetruenil");
+  });
+});

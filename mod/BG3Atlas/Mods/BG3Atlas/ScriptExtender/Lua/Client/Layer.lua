@@ -73,14 +73,36 @@ local function pointLabel(pt, found)
     return label
 end
 
+local pointObjects = {}
+
 local function newPoint(pt, found)
     local p = Ext.UI.Instantiate("BG3A_Point")
+    local mine = pointObjects[labelPid]
+    if not mine then
+        mine = {}
+        pointObjects[labelPid] = mine
+    end
+    local objs = mine[pt.id]
+    if not objs then
+        objs = {}
+        mine[pt.id] = objs
+    end
+    objs[#objs + 1] = p
     P.Set(p, "PosX", pt.x)
     P.Set(p, "PosY", pt.y)
     P.Set(p, "PointId", pt.id)
     P.Set(p, "Label", pointLabel(pt, found))
     P.Set(p, "LabelSize", Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid)))
     return p
+end
+
+function Layer.MovePoint(pt)
+    for _, mine in pairs(pointObjects) do
+        for _, p in ipairs(mine[pt.id] or {}) do
+            P.Set(p, "PosX", pt.x)
+            P.Set(p, "PosY", pt.y)
+        end
+    end
 end
 
 local placed = {}
@@ -220,6 +242,7 @@ end
 
 local function newModel()
     local vm = Ext.UI.Instantiate("BG3A_Layer")
+    pointObjects[labelPid] = {}
     local total = 0
     placed = {}
     viewList = {}
