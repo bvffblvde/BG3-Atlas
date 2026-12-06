@@ -25,7 +25,7 @@ export function rarityCode(rarity: string | undefined): number {
   return rarity ? (codes[rarity] ?? 0) : 0;
 }
 
-export function lootFor(contents: string[], tables: string[], src: LootSources): LootItem[] {
+export function lootFor(contents: string[], tables: string[], src: LootSources, extra: TreasureItem[] = []): LootItem[] {
   const found = new Map<string, boolean>();
   for (const id of contents) {
     const stat = src.templateStat(id);
@@ -34,6 +34,7 @@ export function lootFor(contents: string[], tables: string[], src: LootSources):
   for (const table of tables) {
     for (const item of src.tableItems(table)) found.set(item.stat, (found.get(item.stat) ?? false) || item.sure);
   }
+  for (const item of extra) found.set(item.stat, (found.get(item.stat) ?? false) || item.sure);
   return [...found]
     .filter(([stat]) => gearTypes.has(src.type(stat) ?? ""))
     .map(([stat, sure]) => ({ stat, sure, rarity: rarityCode(src.rarity(stat)) }))

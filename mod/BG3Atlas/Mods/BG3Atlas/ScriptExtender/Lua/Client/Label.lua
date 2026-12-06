@@ -2,6 +2,7 @@ local Label = {}
 BG3Atlas.Label = Label
 
 local flagKeys = { [1] = "flagLocked", [2] = "flagTrapped", [4] = "flagHidden" }
+local carriers = { trader = true, quest_npc = true, boss = true, animal = true }
 
 function Label.Build(pt, found, text, lang)
     local ru = lang == "ru"
@@ -31,7 +32,8 @@ function Label.Build(pt, found, text, lang)
             end
             items[#items + 1] = (ru and l[2] or l[1]) .. " (" .. table.concat(notes, ", ") .. ")"
         end
-        label = label .. "\n" .. text.lootInside .. ": " .. table.concat(items, ", ")
+        local header = carriers[pt.cat] and text.lootCarried or text.lootInside
+        label = label .. "\n" .. header .. ": " .. table.concat(items, ", ")
     end
     return label
 end

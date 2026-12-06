@@ -11,6 +11,7 @@ import { loadSubmaps } from "./lib/submaps.ts";
 import { loadTagNames } from "./lib/tags.ts";
 import { TemplateIndex } from "./lib/templates.ts";
 import { parseTreasure, TreasureIndex } from "./lib/treasure.ts";
+import { EquipmentIndex, parseEquipment } from "./lib/equipment.ts";
 import type { LootSources } from "./lib/loot.ts";
 import { loadWaypoints } from "./lib/waypoints.ts";
 
@@ -48,6 +49,12 @@ const treasure = new TreasureIndex(
     .filter((f) => existsSync(f))
     .flatMap((f) => parseTreasure(readFileSync(f, "utf8"))),
 );
+const equipment = new EquipmentIndex(
+  modules
+    .map((m) => path.join(lsx, "Public", m, "Stats", "Generated", "Equipment.txt"))
+    .filter((f) => existsSync(f))
+    .flatMap((f) => parseEquipment(readFileSync(f, "utf8"))),
+);
 const statNames = new Map<string, string>();
 for (const t of templates.all()) {
   const stat = t.attrs.Stats;
@@ -73,7 +80,7 @@ for (const group of mapGroups) {
   }
   const levels = groupLevels(lsx, templates, group);
   const submaps = loadSubmaps(lsx, levels);
-  const ctx: ExtractContext = { templates, stats, loca, tagNames, waypoints, map: group.main, submaps, loot };
+  const ctx: ExtractContext = { templates, stats, loca, tagNames, waypoints, map: group.main, submaps, loot, equipment: (set) => equipment.items(set) };
   const objects = readGroup(lsx, templates, group);
   objectCount += objects.length;
   let mapPoints = 0;

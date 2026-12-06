@@ -52,3 +52,9 @@ describe("lootFor", () => {
     expect(lootFor(["t_any"], ["Chest"], both).find((l) => l.name === "WPN_Sword-en")?.sure).toBe(true);
   });
 });
+
+describe("lootFor with worn equipment", () => {
+  it("adds extra items such as a character's equipment", () => {
+    expect(lootFor([], [], sources, [{ stat: "WPN_Legend", sure: true }]).map((l) => l.name)).toEqual(["WPN_Legend-en"]);
+  });
+});

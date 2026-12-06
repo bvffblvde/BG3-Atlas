@@ -11,6 +11,7 @@ BG3Atlas.Locale.Add("en", {
     rarity3 = "very rare",
     rarity4 = "legendary",
     lootInside = "Inside",
+    lootCarried = "Carries",
     lootMaybe = "maybe",
     fogOn = "Show everywhere",
     fogOff = "Explored only",

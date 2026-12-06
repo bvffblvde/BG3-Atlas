@@ -31,7 +31,7 @@ for _, map in ipairs(Points.Maps) do
         local list = byCategory[cat]
         if list then
             ids[row[1]] = true
-            list[#list + 1] = { id = row[1], x = row[3], y = row[4], name = row[5], nameRu = row[6], flags = row[7], submap = row[8], floor = row[9], rarity = row[10], loot = row[11], map = map }
+            list[#list + 1] = { id = row[1], x = row[3], y = row[4], name = row[5], nameRu = row[6], flags = row[7], submap = row[8], floor = row[9], rarity = row[10], loot = row[11], cat = cat, map = map }
             counts[map][cat] = counts[map][cat] + 1
             total = total + 1
         end
