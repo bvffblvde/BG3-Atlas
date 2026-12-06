@@ -248,6 +248,7 @@ To build:
 - Bodies of enemies killed during play: a runtime scan for corpses with loot near the player, shown in Remains and marked when emptied. Shares the scanning work with modded content.
 - Live positions of NPCs that move during the story (Mattis stays at his spawn spot after the goblins are gone): while a character entity is loaded, move its icon to the entity position and remember the last known spot in the save.
 - Answer to the commenter, for reference: traders and quest characters cannot be marked automatically (no "talked to" signal known yet); worth checking whether the game keeps a dialog or flag record that could be read.
+- Story placed items show for everyone (Nexus, Patty55): the Deathstalker Mantle in the Act 1 camp is level object `S_ORI_DarkUrge_CloakReward`, placed like any item and only put on stage for a Dark Urge. Level data has no flag that tells it apart (21 `S_ORI_*` items, some are real world items). Plan: hide points whose game entity is off stage. `Client/StageProbe.lua` logs the components of the mantle, the nearby Ring of Evasion and a normal Storage Box to find that marker (unverified).
 
 ## Backlog ideas (2026-11-17)
 - Unique items: show rarity tiers, and items inside containers, on bosses and at traders (today only rare gear lying in the world is shown, about 300 points).
