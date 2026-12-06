@@ -241,9 +241,16 @@ To build:
 - Hide the vanilla legend, per player: Lua finds the element named `Legend` in `JournalMap` and `JournalMap_c` and sets its Opacity to 0 (Opacity, not Visibility, so the pad L3 binding keeps working). Button next to the size button. Going from normal to a larger panel size hides the legend by itself (the large pad panel covered its top); back at normal size it returns, unless the player toggled the legend by hand meanwhile (`legendAuto`, not saved). Unverified in game.
 - Notable items category (`notable`, 138 points, unverified in game): pickable items (stats without the `Grounded` flag) whose template starts with `UNI_` or `QUEST_`, or with `StoryItem`, that no other category takes. Skips throwable combat props (`_CMB_`), decor, roasting dwarf parts, puzzle paintings and similar by template name, and containers with loot. Covers Sussur bark and blooms, Noblestalk, Owlbear egg, tadpole jars, Shar trial orbs. Auto found on pickup like other items. pt-BR name "Itens notáveis" is my own, ask ShadowAhjin.
 
+## Next: approved by the maintainer (2026-12-06, from a Nexus comment)
+
+- Mark a container as found when the player opens it, not only when Atlas saw it full and then empty. Today `Detect.lua` needs "seen full" then "empty" within one map visit, so containers looted earlier, partly emptied, or filled only on first open (lazy loot) are never marked. First check what the game exposes for "opened" (component or flag on the item entity, unverified).
+- Three way found filter instead of the Hide found button: all, hide found, only found. Per the commenter, "only found" shows explored ground by what was collected.
+
 ## Backlog ideas (2026-11-17)
 - Unique items: show rarity tiers, and items inside containers, on bosses and at traders (today only rare gear lying in the world is shown, about 300 points).
 - Camps, fights and important story places on the map (source in game files not found yet).
+- Bodies of enemies killed during play (runtime scan, same job as modded content).
+- Live positions of NPCs that move during the story (Mattis stays at his spawn spot after the goblins are gone): move character icons to the entity position while it is loaded.
 - Icon layer that survives map template replacement (Better Maps All-In-One look variants, Clear Map).
 - Modded content (Nexus question, 2026-11-17): today only vanilla points are shown, from the prebuilt list. Showing modded items, vendors and NPCs needs a runtime scan through Script Extender. Mods to test against, found by web search (unverified, check each page):
   - Mudcrab Merchant (nexusmods 148): camp merchant with no own stock, other mods fill it.
