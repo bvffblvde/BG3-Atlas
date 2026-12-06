@@ -437,3 +437,43 @@ describe("Movers", () => {
     expect(run(["Movers.lua"], '(function() local M = BG3Atlas.Movers return tostring(M.Tracked.trader) .. tostring(M.Tracked.quest_npc) .. tostring(M.Tracked.boss) .. tostring(M.Tracked.animal) .. tostring(M.Tracked.chest) end)()', stub)).toBe("truetruetruetruenil");
   });
 });
+
+describe("Points.AddDynamic", () => {
+  const stub = `BG3Atlas.Probe = { Log = function() end }
+Ext.Require = function(p)
+  if p:find("Categories") then return { "remains", "boss" } end
+  if p:find("Maps") then return { { "M", 0, 0 } } end
+  return { { "static1", "boss", 1, 2, "Boss", "Босс", 0, nil, nil } }
+end
+`;
+  const add = (body: string) => run(["Points.lua"], `(function() local Pts = BG3Atlas.Points ${body} end)()`, stub);
+
+  it("adds a runtime point once and counts it", () => {
+    expect(add('local a = Pts.AddDynamic("remains", { id = "c1", x = 5, y = 6, name = "Body", map = "M" }) local b = Pts.AddDynamic("remains", { id = "c1", x = 5, y = 6, name = "Body", map = "M" }) return tostring(a) .. tostring(b) .. #Pts.ByCategory().remains .. Pts.Counts("M").remains')).toBe("truefalse11");
+  });
+
+  it("refuses ids that are already static points and unknown categories", () => {
+    expect(add('return tostring(Pts.AddDynamic("remains", { id = "static1", x = 1, y = 2, map = "M" })) .. tostring(Pts.AddDynamic("nope", { id = "x", x = 1, y = 2, map = "M" })) .. tostring(Pts.Has("static1"))')).toBe("falsefalsetrue");
+  });
+});
+
+describe("Corpses.Candidate", () => {
+  const stub = "BG3Atlas.World = { Ready = function() return false end }\nExt.Timer = { WaitFor = function() end }\nExt.Events = { SessionLoaded = { Subscribe = function() end } }\n";
+  const c = (info: string) => run(["Corpses.lua"], `tostring(BG3Atlas.Corpses.Candidate(${info}))`, stub);
+
+  it("takes dead characters that are not in the party and not already on the map", () => {
+    expect(c("{ hp = 0, character = true }")).toBe("true");
+    expect(c("{ hp = 0 }")).toBe("false");
+    expect(c("{ hp = 5, character = true }")).toBe("false");
+    expect(c("{ hp = nil, character = true }")).toBe("false");
+    expect(c("{ hp = 0, character = true, party = true }")).toBe("false");
+    expect(c("{ hp = 0, character = true, static = true }")).toBe("false");
+    expect(c("{ hp = 0, character = true, summon = true }")).toBe("false");
+  });
+});
+
+describe("Detect.Add", () => {
+  it("does nothing before the queue for the map exists", () => {
+    expect(run(["Detect.lua"], 'tostring(BG3Atlas.Detect.Add({ id = "x", cat = "remains", map = "WLD", x = 1, y = 1 }))', detectStubs)).toBe("false");
+  });
+});

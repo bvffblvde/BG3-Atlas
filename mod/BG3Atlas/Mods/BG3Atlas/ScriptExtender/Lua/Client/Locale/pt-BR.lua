@@ -5,6 +5,7 @@ BG3Atlas.Locale.Add("pt-BR", {
     found0 = "Encontrados: visíveis",
     found1 = "Encontrados: ocultos",
     found2 = "Só encontrados",
+    corpse = "Corpo",
     fogOn = "Mostrar em todos os lugares",
     fogOff = "Apenas áreas exploradas",
     padHint = "D-pad: selecionar, A: mostrar ou ocultar, RB: marcar como encontrado, LB: apenas áreas exploradas ou tudo, LT: estilo do mapa",

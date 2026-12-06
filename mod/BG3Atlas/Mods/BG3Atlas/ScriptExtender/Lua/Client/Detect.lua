@@ -58,6 +58,14 @@ function Detect.BuildQueue(byCategory, map)
     return out
 end
 
+function Detect.Add(entry)
+    if queue and queueMap == entry.map then
+        queue[#queue + 1] = entry
+        return true
+    end
+    return false
+end
+
 function Detect.Near(list, x, y, radius)
     local out = {}
     local r2 = radius * radius

@@ -5,6 +5,7 @@ BG3Atlas.Locale.Add("en", {
     found0 = "Found: shown",
     found1 = "Found: hidden",
     found2 = "Found only",
+    corpse = "Body",
     fogOn = "Show everywhere",
     fogOff = "Explored only",
     padHint = "D-pad: select, A: show or hide, RB: mark as found, LB: explored only or everywhere, LT: map style",

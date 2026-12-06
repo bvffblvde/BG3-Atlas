@@ -12,6 +12,7 @@ for _, entry in ipairs(Ext.Require("Client/Data/Maps.lua")) do
 end
 
 local byCategory = {}
+local ids = {}
 local counts = {}
 local total = 0
 
@@ -29,6 +30,7 @@ for _, map in ipairs(Points.Maps) do
         local cat = row[2]
         local list = byCategory[cat]
         if list then
+            ids[row[1]] = true
             list[#list + 1] = { id = row[1], x = row[3], y = row[4], name = row[5], nameRu = row[6], flags = row[7], submap = row[8], floor = row[9], map = map }
             counts[map][cat] = counts[map][cat] + 1
             total = total + 1
@@ -56,4 +58,21 @@ end
 
 function Points.HasMap(map)
     return counts[map] ~= nil
+end
+
+function Points.Has(id)
+    return ids[id] == true
+end
+
+function Points.AddDynamic(cat, pt)
+    local list = byCategory[cat]
+    if not list or ids[pt.id] or not counts[pt.map] then
+        return false
+    end
+    ids[pt.id] = true
+    pt.dynamic = true
+    list[#list + 1] = pt
+    counts[pt.map][cat] = (counts[pt.map][cat] or 0) + 1
+    total = total + 1
+    return true
 end
