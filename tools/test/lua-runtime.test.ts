@@ -130,6 +130,29 @@ describe("Settings panel size and legend", () => {
   });
 });
 
+describe("Settings found mode", () => {
+  it("cycles all, hide found, only found and back", () => {
+    expect(run(["Settings.lua"], '(function() local out = { S.FoundMode() } for _ = 1, 3 do S.NextFoundMode() out[#out + 1] = S.FoundMode() end return table.concat(out, ",") end)()')).toBe("0,1,2,0");
+  });
+
+  it("tells which points to show in each mode", () => {
+    expect(run(["Settings.lua"], '(function() local out = {} for _ = 1, 3 do out[#out + 1] = tostring(S.ShowNotFound()) .. "/" .. tostring(S.ShowFound()) S.NextFoundMode() end return table.concat(out, " ") end)()')).toBe("true/true true/false false/true");
+  });
+
+  it("reads the mode, falls back to the old hide found flag and saves both", () => {
+    const only = 'Ext.Json.Parse = function() return { foundMode = 2 } end\n';
+    expect(run(["Settings.lua"], `(function() ${only} return tostring(S.Parse("x").foundMode) end)()`)).toBe("2");
+    const old = 'Ext.Json.Parse = function() return { hideFound = true } end\n';
+    expect(run(["Settings.lua"], `(function() ${old} return tostring(S.Parse("x").foundMode) end)()`)).toBe("1");
+    const bad = 'Ext.Json.Parse = function() return { foundMode = 9 } end\n';
+    expect(run(["Settings.lua"], `(function() ${bad} return tostring(S.Parse("x").foundMode) end)()`)).toBe("0");
+    const save = 'local written = nil Ext.IO.SaveFile = function(_, t) written = t end\n';
+    const out = run(["Settings.lua"], `(function() ${save} S.NextFoundMode() S.Save() return written end)()`);
+    expect(out).toContain('"foundMode":1');
+    expect(out).toContain('"hideFound":true');
+  });
+});
+
 describe("Panel.Nav", () => {
   const nav = (cur: number, dir: string, n = 21) => run(["Panel.lua"], `tostring(BG3Atlas.Panel.Nav(${cur}, "${dir}", ${n}))`);
 
@@ -152,6 +175,17 @@ describe("Panel.Nav", () => {
     expect(nav(23, "up")).toBe("21");
     expect(nav(1, "up")).toBe("22");
     expect(nav(2, "up")).toBe("23");
+  });
+
+  it("lays three options out in rows of two below the categories", () => {
+    const nav3 = (cur: number, dir: string) => run(["Panel.lua"], `tostring(BG3Atlas.Panel.Nav(${cur}, "${dir}", 21, 3))`);
+    expect(nav3(22, "down")).toBe("24");
+    expect(nav3(23, "down")).toBe("24");
+    expect(nav3(24, "down")).toBe("1");
+    expect(nav3(1, "up")).toBe("24");
+    expect(nav3(24, "up")).toBe("22");
+    expect(nav3(24, "next")).toBe("1");
+    expect(nav3(1, "prev")).toBe("24");
   });
 
   it("works with an even number of categories", () => {

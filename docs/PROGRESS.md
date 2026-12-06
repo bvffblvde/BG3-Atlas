@@ -244,7 +244,7 @@ To build:
 ## Next: approved by the maintainer (2026-12-06, from a Nexus comment)
 
 - Mark a container as found when the player opens it, not only when Atlas saw it full and then empty. Today `Detect.lua` needs "seen full" then "empty" within one map visit, so containers looted earlier, partly emptied, or filled only on first open (lazy loot) are never marked. First check what the game exposes for "opened" (component or flag on the item entity, unverified).
-- Three way found filter instead of the Hide found button: all, hide found, only found. Per the commenter, "only found" shows explored ground by what was collected.
+- Done on main (unverified in game): three way found filter (`foundMode` 0 shown, 1 hidden, 2 only found; old `hideFound` read as 1). The button moved from the top row into the option block under the categories, next to size and legend, so the D-pad reaches it (`Panel.Nav` takes the option count).
 - Bodies of enemies killed during play: a runtime scan for corpses with loot near the player, shown in Remains and marked when emptied. Shares the scanning work with modded content.
 - Live positions of NPCs that move during the story (Mattis stays at his spawn spot after the goblins are gone): while a character entity is loaded, move its icon to the entity position and remember the last known spot in the save.
 - Answer to the commenter, for reference: traders and quest characters cannot be marked automatically (no "talked to" signal known yet); worth checking whether the game keeps a dialog or flag record that could be read.

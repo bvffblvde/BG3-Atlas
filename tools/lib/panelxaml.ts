@@ -54,14 +54,14 @@ function row(id: CategoryId, indent: number, index: number, mode: PanelMode): st
   ], cell);
 }
 
-function optionButton(indent: number, command: string, text: string, sel: string, column: number, mode: PanelMode): string[] {
+function optionButton(indent: number, command: string, text: string, sel: string, column: number, mode: PanelMode, rowIndex = 0): string[] {
   const selection = mode === "pad" ? [`${pad(indent + 8)}<Rectangle Margin="-4,-2,-4,-2" Fill="#40F2DDA0" Opacity="{Binding Sel_${sel}}"/>`] : [];
   return flatButton(indent, command, null, [
     `${pad(indent + 4)}<Grid>`,
     ...selection,
     `${pad(indent + 8)}<TextBlock Text="{Binding ${text}}" Foreground="${dim}" FontSize="24"/>`,
     `${pad(indent + 4)}</Grid>`,
-  ], ` Grid.Column="${column}" HorizontalAlignment="Left"`);
+  ], ` Grid.Row="${rowIndex}" Grid.Column="${column}" HorizontalAlignment="Left"`);
 }
 
 function searchBox(i: number): string[] {
@@ -111,7 +111,6 @@ export function panelXaml(mode: PanelMode = "mouse"): string {
     `${pad(i + 12)}</StackPanel>`,
     `${pad(i + 8)}</Grid>`,
     `${pad(i + 8)}<StackPanel Orientation="Horizontal" Margin="-6,0,0,6">`,
-    ...flatButton(i + 12, "ToggleFound", null, [`${pad(i + 16)}<TextBlock Text="{Binding FoundText}" Foreground="${dim}" FontSize="24"/>`]),
     ...flatButton(i + 12, "ToggleFog", null, [`${pad(i + 16)}<TextBlock Text="{Binding FogText}" Foreground="${dim}" FontSize="24"/>`]),
     ...flatButton(i + 12, "ToggleGrid", null, [`${pad(i + 16)}<TextBlock Text="{Binding GridText}" Foreground="${dim}" FontSize="24"/>`]),
     `${pad(i + 8)}</StackPanel>`,
@@ -132,8 +131,13 @@ export function panelXaml(mode: PanelMode = "mouse"): string {
     `${pad(i + 16)}<ColumnDefinition Width="*"/>`,
     `${pad(i + 16)}<ColumnDefinition Width="*"/>`,
     `${pad(i + 12)}</Grid.ColumnDefinitions>`,
+    `${pad(i + 12)}<Grid.RowDefinitions>`,
+    `${pad(i + 16)}<RowDefinition Height="Auto"/>`,
+    `${pad(i + 16)}<RowDefinition Height="Auto"/>`,
+    `${pad(i + 12)}</Grid.RowDefinitions>`,
     ...optionButton(i + 12, "CycleSize", "SizeText", "size", 0, mode),
     ...optionButton(i + 12, "ToggleLegend", "LegendText", "legend", 1, mode),
+    ...optionButton(i + 12, "ToggleFound", "FoundText", "found", 0, mode, 1),
     `${pad(i + 8)}</Grid>`,
     ...(mode === "pad"
       ? [

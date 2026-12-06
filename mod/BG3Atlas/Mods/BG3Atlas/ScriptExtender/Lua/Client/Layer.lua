@@ -468,9 +468,9 @@ local function updateFilters(entry)
             kind, cat = name:match("^BG3A_(%a+)_(.+)$")
         end
         if kind == "Cat" then
-            setVisible(c, Settings.IsEnabled(cat))
+            setVisible(c, Settings.IsEnabled(cat) and Settings.ShowNotFound())
         elseif kind == "Found" then
-            setVisible(c, Settings.IsEnabled(cat) and not Settings.HideFound())
+            setVisible(c, Settings.IsEnabled(cat) and Settings.ShowFound())
         end
     end
 end
@@ -607,12 +607,12 @@ local function updateCursor(entry)
     end
     local radius = 30 * worldW / (mapScale * imageW)
     local best, bestD = nil, radius * radius
-    local hideFound = Settings.HideFound()
+    local showFound, showNotFound = Settings.ShowFound(), Settings.ShowNotFound()
     for _, v in ipairs(viewList) do
         local pt = v.pt
         local dx, dy = pt.x - lx, pt.y - ly
         local d = dx * dx + dy * dy
-        if d < bestD and Settings.IsEnabled(v.cat) and not (hideFound and BG3Atlas.Found.IsFound(pt.id)) then
+        if d < bestD and Settings.IsEnabled(v.cat) and (BG3Atlas.Found.IsFound(pt.id) and showFound or not BG3Atlas.Found.IsFound(pt.id) and showNotFound) then
             best, bestD = pt, d
         end
     end

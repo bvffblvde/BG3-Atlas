@@ -15,9 +15,11 @@ local function sel(player)
 end
 
 Panel.BaseWidth = 680
+Panel.OptionCount = 3
 
-function Panel.Nav(cur, dir, n)
-    local total = n + 2
+function Panel.Nav(cur, dir, n, k)
+    k = k or 2
+    local total = n + k
     if dir == "prev" then
         return (cur - 2) % total + 1
     elseif dir == "next" then
@@ -28,18 +30,23 @@ function Panel.Nav(cur, dir, n)
     if cur <= n then
         row, col = (cur - 1) // 2, (cur - 1) % 2
     else
-        row, col = rows, cur - n - 1
+        local o = cur - n - 1
+        row, col = rows + o // 2, o % 2
     end
     local step = dir == "down" and 1 or -1
-    local nextRow = (row + step) % (rows + 1)
-    if nextRow == rows then
-        return n + 1 + col
+    local nextRow = (row + step) % (rows + math.ceil(k / 2))
+    if nextRow >= rows then
+        local o = (nextRow - rows) * 2 + col
+        if o >= k then
+            o = o - 1
+        end
+        return n + 1 + o
     end
-    local k = nextRow * 2 + col
-    if k >= n then
-        k = k - 1
+    local c = nextRow * 2 + col
+    if c >= n then
+        c = c - 1
     end
-    return k + 1
+    return c + 1
 end
 
 local function register()
@@ -86,6 +93,7 @@ local function register()
         ToggleLegend = { Type = "Command" },
         Sel_size = { Type = "Single" },
         Sel_legend = { Type = "Single" },
+        Sel_found = { Type = "Single" },
     }
     for _, cat in ipairs(Points.Categories) do
         props["Label_" .. cat] = { Type = "String" }
@@ -121,7 +129,7 @@ local function fillModel(vm, player)
     P.Set(vm, "Title", text.title)
     P.Set(vm, "AllText", text.all)
     P.Set(vm, "NoneText", text.none)
-    P.Set(vm, "FoundText", Settings.HideFound() and text.showFound or text.hideFound)
+    P.Set(vm, "FoundText", text["found" .. Settings.FoundMode()])
     P.Set(vm, "FogText", Settings.FogOnly(player) and text.fogOn or text.fogOff)
     P.Set(vm, "GridText", text["mapStyle" .. Settings.MapStyle(player)])
     P.Set(vm, "SizeText", text["panelSize" .. Settings.PanelSize(player)])
@@ -151,6 +159,7 @@ local function fillModel(vm, player)
     local n = #Points.Categories
     P.Set(vm, "Sel_size", (sel(player) == n + 1) and 1.0 or 0.0)
     P.Set(vm, "Sel_legend", (sel(player) == n + 2) and 1.0 or 0.0)
+    P.Set(vm, "Sel_found", (sel(player) == n + 3) and 1.0 or 0.0)
     P.Set(vm, "PadHint", text.padHint)
     P.Set(vm, "ToggleMarkText", text.toggleMark)
 end
@@ -184,6 +193,12 @@ function Panel.CycleSize(player)
     version = version + 1
 end
 
+function Panel.CycleFound()
+    Settings.NextFoundMode()
+    Settings.Save()
+    version = version + 1
+end
+
 function Panel.ToggleLegend(player)
     Settings.SetHideLegend(not Settings.HideLegend(player), player)
     Settings.Save()
@@ -195,19 +210,19 @@ local function newModel(player)
     fillModel(vm, player)
     local n = #Points.Categories
     guarded(vm, player, "PadPrev", function()
-        selectedBy[player or 1] = Panel.Nav(sel(player), "prev", n)
+        selectedBy[player or 1] = Panel.Nav(sel(player), "prev", n, Panel.OptionCount)
         version = version + 1
     end)
     guarded(vm, player, "PadNext", function()
-        selectedBy[player or 1] = Panel.Nav(sel(player), "next", n)
+        selectedBy[player or 1] = Panel.Nav(sel(player), "next", n, Panel.OptionCount)
         version = version + 1
     end)
     guarded(vm, player, "PadUp", function()
-        selectedBy[player or 1] = Panel.Nav(sel(player), "up", n)
+        selectedBy[player or 1] = Panel.Nav(sel(player), "up", n, Panel.OptionCount)
         version = version + 1
     end)
     guarded(vm, player, "PadDown", function()
-        selectedBy[player or 1] = Panel.Nav(sel(player), "down", n)
+        selectedBy[player or 1] = Panel.Nav(sel(player), "down", n, Panel.OptionCount)
         version = version + 1
     end)
     guarded(vm, player, "PadToggle", function()
@@ -216,6 +231,8 @@ local function newModel(player)
             Panel.CycleSize(player)
         elseif sel(player) == n + 2 then
             Panel.ToggleLegend(player)
+        elseif sel(player) == n + 3 then
+            Panel.CycleFound()
         elseif cat then
             Settings.SetEnabled(cat, not Settings.IsEnabled(cat))
             Settings.Save()
@@ -242,9 +259,7 @@ local function newModel(player)
         Panel.ToggleLegend(player)
     end)
     guarded(vm, player, "ToggleFound", function()
-        Settings.SetHideFound(not Settings.HideFound())
-        Settings.Save()
-        version = version + 1
+        Panel.CycleFound()
     end)
     guarded(vm, player, "Toggle", function(_, param)
         local cat = paramString(param)
