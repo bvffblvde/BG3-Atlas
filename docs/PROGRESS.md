@@ -245,12 +245,13 @@ To build:
 
 - Mark a container as found when the player opens it, not only when Atlas saw it full and then empty. Today `Detect.lua` needs "seen full" then "empty" within one map visit, so containers looted earlier, partly emptied, or filled only on first open (lazy loot) are never marked. First check what the game exposes for "opened" (component or flag on the item entity, unverified).
 - Three way found filter instead of the Hide found button: all, hide found, only found. Per the commenter, "only found" shows explored ground by what was collected.
+- Bodies of enemies killed during play: a runtime scan for corpses with loot near the player, shown in Remains and marked when emptied. Shares the scanning work with modded content.
+- Live positions of NPCs that move during the story (Mattis stays at his spawn spot after the goblins are gone): while a character entity is loaded, move its icon to the entity position and remember the last known spot in the save.
+- Answer to the commenter, for reference: traders and quest characters cannot be marked automatically (no "talked to" signal known yet); worth checking whether the game keeps a dialog or flag record that could be read.
 
 ## Backlog ideas (2026-11-17)
 - Unique items: show rarity tiers, and items inside containers, on bosses and at traders (today only rare gear lying in the world is shown, about 300 points).
 - Camps, fights and important story places on the map (source in game files not found yet).
-- Bodies of enemies killed during play (runtime scan, same job as modded content).
-- Live positions of NPCs that move during the story (Mattis stays at his spawn spot after the goblins are gone): move character icons to the entity position while it is loaded.
 - Icon layer that survives map template replacement (Better Maps All-In-One look variants, Clear Map).
 - Modded content (Nexus question, 2026-11-17): today only vanilla points are shown, from the prebuilt list. Showing modded items, vendors and NPCs needs a runtime scan through Script Extender. Mods to test against, found by web search (unverified, check each page):
   - Mudcrab Merchant (nexusmods 148): camp merchant with no own stock, other mods fill it.
