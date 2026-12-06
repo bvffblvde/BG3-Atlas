@@ -19,6 +19,7 @@ const dataPatterns: [string, string][] = [
   ["*RootTemplates/*", "templates"],
   ["*/Stats/Generated/Data/*", "stats"],
   ["*/Tags/*", "tags"],
+  ["*/Stats/Generated/TreasureTable.txt", "treasure"],
 ];
 
 export function unpackJobs(): UnpackJob[] {

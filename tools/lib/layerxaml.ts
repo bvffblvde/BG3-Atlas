@@ -46,6 +46,7 @@ function pointsControl(id: CategoryId, kind: "Cat" | "Found"): string {
     `${pad(56)}</ToolTip>`,
     `${pad(52)}</Canvas.ToolTip>`,
     iconCanvas(id, 52),
+    `${pad(52)}<Ellipse Canvas.Left="16.5" Canvas.Top="0.5" Width="7" Height="7" Fill="#FFF5CD3C" Stroke="#FF1A1208" StrokeThickness="1" Opacity="{Binding LootMark}" IsHitTestVisible="False"/>`,
     `${pad(48)}</Canvas>`,
     `${pad(44)}</Canvas>`,
     `${pad(40)}</DataTemplate>`,

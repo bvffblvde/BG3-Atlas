@@ -45,7 +45,7 @@ describe("buildData", () => {
       expect(() => luaparse.parse(text, { luaVersion: "5.3" })).not.toThrow();
       return text;
     };
-    expect(read("Points_WLD_Main_A.lua")).toContain('{"a","trap",1200,917.5,"Trap","Ловушка",2,nil,nil}');
+    expect(read("Points_WLD_Main_A.lua")).toContain('{"a","trap",1200,917.5,"Trap","Ловушка",2,nil,nil,0,nil}');
     expect(read("Submaps_WLD_Main_A.lua")).toContain('{"Underdark",1,');
     expect(read("Maps.lua")).toBe('return {{"WLD_Main_A",-1200,917.5}}\n');
     const cats = read("Categories.lua");

@@ -53,6 +53,7 @@ describe("layerXaml", () => {
     expect(xaml.split("<ToolTip.Template>").length - 1).toBe(ids.length * 2);
     expect(xaml.split('<ToolTip Placement="Right" HorizontalOffset="6">').length - 1).toBe(ids.length * 2);
     expect(xaml).not.toContain("LSTooltip");
+    expect(xaml.split("Opacity=\"{Binding LootMark}\"").length - 1).toBe(xaml.split("<ToolTip.Template>").length - 1);
     expect(xaml).toMatch(/x:Name="BG3A_Found_trap"[^>]*Opacity="0.45"/);
     expect(xaml).not.toMatch(/x:Name="BG3A_Layer"[^>]*IsHitTestVisible/);
   });

@@ -1,6 +1,7 @@
 import { categorize, flags, isInteresting, type CategoryId, type CategoryInput, type Flag } from "../categories.ts";
 import type { RawObject } from "./level.ts";
 import type { Loca } from "./loca.ts";
+import { lootFor, rarityCode, type LootItem, type LootSources } from "./loot.ts";
 import type { StatsIndex } from "./stats.ts";
 import { assignSubmap, type Submap } from "./submaps.ts";
 import { isTraderTable, type TemplateIndex } from "./templates.ts";
@@ -20,6 +21,8 @@ export interface Point {
   description: string;
   descriptionRu: string;
   flags: Flag[];
+  rarity: number;
+  loot: LootItem[];
 }
 
 export interface ExtractContext {
@@ -30,6 +33,7 @@ export interface ExtractContext {
   waypoints: WaypointIndex;
   map: string;
   submaps: Submap[];
+  loot?: LootSources;
 }
 
 export interface PointResult {
@@ -110,6 +114,8 @@ export function buildPoint(obj: RawObject, ctx: ExtractContext): PointResult {
       description: ctx.loca.text(desc, "en") ?? "",
       descriptionRu: ctx.loca.text(desc, "ru") ?? "",
       flags: flags(input),
+      rarity: rarityCode(input.stat?.data.Rarity),
+      loot: ctx.loot ? lootFor(input.contents, input.inventory.filter((t) => !isTraderTable(t)), ctx.loot) : [],
     },
   };
 }

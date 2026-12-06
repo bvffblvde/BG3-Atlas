@@ -31,6 +31,7 @@ describe("unpackJobs", () => {
     expect(has(pak, "*RootTemplates/*")).toBe(true);
     expect(has(pak, "*/Stats/Generated/Data/*")).toBe(true);
     expect(has(pak, "*/Tags/*")).toBe(true);
+    expect(has(pak, "*/Stats/Generated/TreasureTable.txt")).toBe(true);
   });
 
   it("includes english and russian localization paks whole", () => {

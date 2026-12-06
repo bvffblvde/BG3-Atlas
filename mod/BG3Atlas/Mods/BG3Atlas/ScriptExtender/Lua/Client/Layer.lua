@@ -41,6 +41,7 @@ local function register()
         PointId = { Type = "String" },
         Label = { Type = "String" },
         LabelSize = { Type = "Single" },
+        LootMark = { Type = "Single" },
     })
     local props = { Search = { Type = "Collection" }, LayerZ = { Type = "Int32" }, GridOpacity = { Type = "Single" }, ShroudOpacity = { Type = "Single" } }
     for _, cat in ipairs(Points.Categories) do
@@ -51,26 +52,9 @@ local function register()
     registered = true
 end
 
-local flagKeys = { [1] = "flagLocked", [2] = "flagTrapped", [4] = "flagHidden" }
-
 local function pointLabel(pt, found)
     local lang = Settings.Language()
-    local text = BG3Atlas.Locale.Text(lang)
-    local name = lang == "ru" and pt.nameRu or pt.name
-    local extra = {}
-    for _, bit in ipairs({ 1, 2, 4 }) do
-        if pt.flags and (pt.flags & bit) ~= 0 then
-            extra[#extra + 1] = text[flagKeys[bit]]
-        end
-    end
-    if found then
-        extra[#extra + 1] = text.flagFound
-    end
-    local label = name
-    if #extra > 0 then
-        label = label .. " (" .. table.concat(extra, ", ") .. ")"
-    end
-    return label
+    return BG3Atlas.Label.Build(pt, found, BG3Atlas.Locale.Text(lang), lang)
 end
 
 local pointObjects = {}
@@ -92,6 +76,7 @@ local function newPoint(pt, found)
     P.Set(p, "PosY", pt.y)
     P.Set(p, "PointId", pt.id)
     P.Set(p, "Label", pointLabel(pt, found))
+    P.Set(p, "LootMark", (pt.loot and #pt.loot > 0) and 1.0 or 0.0)
     P.Set(p, "LabelSize", Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid)))
     return p
 end

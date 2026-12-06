@@ -21,6 +21,8 @@ function point(over: Partial<Point>): Point {
     description: "",
     descriptionRu: "",
     flags: [],
+    rarity: 0,
+    loot: [],
     ...over,
   };
 }
@@ -71,12 +73,28 @@ describe("pointsLua", () => {
   });
 
   it("keeps every point with its submap and floor", () => {
-    expect(lua).toMatch(/\{"surface","chest",1412\.35,491\.57,.*,5,nil,nil\}/);
-    expect(lua).toMatch(/\{"below","chest",1412\.35,491\.57,.*,0,"Underdark",2\}/);
+    expect(lua).toMatch(/\{"surface","chest",1412\.35,491\.57,.*,5,nil,nil,0,nil\}/);
+    expect(lua).toMatch(/\{"below","chest",1412\.35,491\.57,.*,0,"Underdark",2,0,nil\}/);
   });
 
   it("ends with a closed table", () => {
     expect(lua.trimEnd().endsWith("}")).toBe(true);
+  });
+});
+
+describe("pointsLua rarity and loot", () => {
+  const lua = pointsLua(
+    [
+      point({ id: "ring", category: "accessory", rarity: 3 }),
+      point({ id: "box", loot: [{ name: 'Sword "A"', nameRu: "Меч", rarity: 2, sure: true }, { name: "Axe", nameRu: "Топор", rarity: 1, sure: false }] }),
+    ],
+    origin,
+  );
+
+  it("writes the rarity code and a loot list of name, Russian name, rarity and sure", () => {
+    expect(() => luaparse.parse(lua, { luaVersion: "5.3" })).not.toThrow();
+    expect(lua).toContain(",nil,nil,3,nil}");
+    expect(lua).toContain(',nil,nil,0,{{"Sword \\"A\\"","Меч",2,true},{"Axe","Топор",1,false}}}');
   });
 });
 
@@ -89,7 +107,7 @@ describe("pointsLua with overlapping flat floors", () => {
 
   it("writes every floor as a list", () => {
     expect(() => luaparse.parse(lua, { luaVersion: "5.3" })).not.toThrow();
-    expect(lua).toContain(',"Keep",{1,2}}');
+    expect(lua).toContain(',"Keep",{1,2},0,nil}');
   });
 });
 

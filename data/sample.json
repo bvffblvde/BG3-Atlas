@@ -16,7 +16,9 @@
     "nameRu": "Письмо с отказом",
     "description": "A polite letter from the Baldurian adventuring guild known as Ansur's Finest",
     "descriptionRu": "Вежливое письмо с отказом в приеме в гильдию искателей приключений, известную как \"Ансурова сотня\".",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   },
   {
     "id": "2f3c6448-676e-4037-98b7-e297446912c8",
@@ -35,7 +37,9 @@
     "nameRu": "Транспортная бочка",
     "description": "Unusually heavy. It seems to creak of its own accord.",
     "descriptionRu": "Необычно тяжелая бочка, скрипящая, когда ей самой вздумается.",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   },
   {
     "id": "b8625f40-04f3-45e1-9efe-fed845487ac8",
@@ -54,7 +58,9 @@
     "nameRu": "Транспортная бочка",
     "description": "Unusually heavy. It seems to creak of its own accord.",
     "descriptionRu": "Необычно тяжелая бочка, скрипящая, когда ей самой вздумается.",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   },
   {
     "id": "cf223a48-7164-43c0-91c2-b39c19937f3b",
@@ -73,7 +79,9 @@
     "nameRu": "Транспортная бочка",
     "description": "Unusually heavy. It seems to creak of its own accord.",
     "descriptionRu": "Необычно тяжелая бочка, скрипящая, когда ей самой вздумается.",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   },
   {
     "id": "5f4a2691-5466-461c-bc33-06c41fdaae37",
@@ -92,7 +100,9 @@
     "nameRu": "Транспортная бочка",
     "description": "Unusually heavy. It seems to creak of its own accord.",
     "descriptionRu": "Необычно тяжелая бочка, скрипящая, когда ей самой вздумается.",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   },
   {
     "id": "1a6cc81d-58a1-4724-94eb-0af6c7194600",
@@ -111,7 +121,9 @@
     "nameRu": "Транспортная бочка",
     "description": "Unusually heavy. It seems to creak of its own accord.",
     "descriptionRu": "Необычно тяжелая бочка, скрипящая, когда ей самой вздумается.",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   },
   {
     "id": "a4737a13-0ae2-c989-972f-588ed054dc9a",
@@ -130,7 +142,9 @@
     "nameRu": "Объект",
     "description": "",
     "descriptionRu": "",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   },
   {
     "id": "5564d21c-9033-4958-8cc8-cd3f497bb51b",
@@ -149,7 +163,9 @@
     "nameRu": "Лебедка ворот",
     "description": "",
     "descriptionRu": "",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   },
   {
     "id": "baf1a4c5-b6f9-48c2-908d-164b967655d5",
@@ -168,7 +184,9 @@
     "nameRu": "Боевой рог",
     "description": "Blowing this horn produces a reverberating, threatening wail.",
     "descriptionRu": "Если подуть в этот рог, раздается раскатистый, грозный рев.",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   },
   {
     "id": "df400bfd-7dbb-4c40-a63f-15ed4bbe894b",
@@ -187,6 +205,8 @@
     "nameRu": "Бочка с маслом",
     "description": "Shiny black oil slowly seeps down the cracks in the wood.",
     "descriptionRu": "Сквозь трещины медленно вытекают черные смолистые капли.",
-    "flags": []
+    "flags": [],
+    "rarity": 0,
+    "loot": []
   }
 ]

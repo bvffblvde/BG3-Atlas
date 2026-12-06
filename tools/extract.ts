@@ -10,6 +10,8 @@ import { parseStats, StatsIndex } from "./lib/stats.ts";
 import { loadSubmaps } from "./lib/submaps.ts";
 import { loadTagNames } from "./lib/tags.ts";
 import { TemplateIndex } from "./lib/templates.ts";
+import { parseTreasure, TreasureIndex } from "./lib/treasure.ts";
+import type { LootSources } from "./lib/loot.ts";
 import { loadWaypoints } from "./lib/waypoints.ts";
 
 const lsx = path.join(repoRoot, "work", "unpacked", "lsx");
@@ -40,6 +42,25 @@ const stats = new StatsIndex(publicFiles(path.join("Stats", "Generated", "Data")
 const tagNames = loadTagNames(publicFiles("Tags", (n) => n.endsWith(".lsx")).map(readLsxFile));
 const loca = new Loca(parseLoca(readFileSync(path.join(locaDir, "english.xml"), "utf8")), parseLoca(readFileSync(path.join(locaDir, "russian.xml"), "utf8")));
 const waypoints = loadWaypoints(lsx);
+const treasure = new TreasureIndex(
+  [...modules, "Honour"]
+    .map((m) => path.join(lsx, "Public", m, "Stats", "Generated", "TreasureTable.txt"))
+    .filter((f) => existsSync(f))
+    .flatMap((f) => parseTreasure(readFileSync(f, "utf8"))),
+);
+const statNames = new Map<string, string>();
+for (const t of templates.all()) {
+  const stat = t.attrs.Stats;
+  const handle = stat && !statNames.has(stat) ? templates.resolved(t.id).attrs.DisplayName : undefined;
+  if (stat && handle && !statNames.has(stat)) statNames.set(stat, handle);
+}
+const loot: LootSources = {
+  templateStat: (id) => templates.resolved(id).attrs.Stats,
+  tableItems: (table) => treasure.items(table),
+  rarity: (stat) => stats.get(stat)?.data.Rarity,
+  type: (stat) => stats.get(stat)?.type,
+  name: (stat, lang) => loca.text(statNames.get(stat), lang) ?? undefined,
+};
 console.log(`waypoints: ${waypoints.size}`);
 console.log(`loaded data in ${Date.now() - t0} ms: ${tagNames.size} tags`);
 
@@ -52,7 +73,7 @@ for (const group of mapGroups) {
   }
   const levels = groupLevels(lsx, templates, group);
   const submaps = loadSubmaps(lsx, levels);
-  const ctx: ExtractContext = { templates, stats, loca, tagNames, waypoints, map: group.main, submaps };
+  const ctx: ExtractContext = { templates, stats, loca, tagNames, waypoints, map: group.main, submaps, loot };
   const objects = readGroup(lsx, templates, group);
   objectCount += objects.length;
   let mapPoints = 0;

@@ -44,7 +44,9 @@ export function pointsLua(points: Point[], origin: MapOrigin, submaps: Submap[] 
     const submap = p.submap === null ? "nil" : luaString(p.submap);
     const floors = p.submap === null ? [] : floorsAt([p.pos.x, p.pos.y, p.pos.z], submaps, p.submap);
     const floor = p.floor === null ? "nil" : floors.length > 1 ? `{${floors.join(",")}}` : String(p.floor);
-    rows.push(`{${luaString(p.id)},${luaString(p.category)},${num(x)},${num(y)},${luaString(p.name)},${luaString(p.nameRu)},${mask},${submap},${floor}}`);
+    const lootList = p.loot ?? [];
+    const loot = lootList.length === 0 ? "nil" : `{${lootList.map((l) => `{${luaString(l.name)},${luaString(l.nameRu)},${l.rarity},${l.sure}}`).join(",")}}`;
+    rows.push(`{${luaString(p.id)},${luaString(p.category)},${num(x)},${num(y)},${luaString(p.name)},${luaString(p.nameRu)},${mask},${submap},${floor},${p.rarity ?? 0},${loot}}`);
   }
   return `return {\n${rows.join(",\n")}\n}\n`;
 }

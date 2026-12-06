@@ -82,6 +82,8 @@ describe("buildPoint", () => {
       description: "A sturdy chest",
       descriptionRu: "A sturdy chest",
       flags: ["locked"],
+      rarity: 0,
+      loot: [],
     });
   });
 

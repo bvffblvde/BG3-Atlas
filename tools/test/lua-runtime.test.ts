@@ -477,3 +477,22 @@ describe("Detect.Add", () => {
     expect(run(["Detect.lua"], 'tostring(BG3Atlas.Detect.Add({ id = "x", cat = "remains", map = "WLD", x = 1, y = 1 }))', detectStubs)).toBe("false");
   });
 });
+
+describe("Label.Build", () => {
+  const text = '{ flagLocked = "locked", flagTrapped = "trapped", flagHidden = "hidden", flagFound = "found", rarity1 = "uncommon", rarity2 = "rare", rarity3 = "very rare", rarity4 = "legendary", lootInside = "Inside", lootMaybe = "maybe" }';
+  const build = (pt: string, found = "false", lang = "en") => run(["Label.lua"], `BG3Atlas.Label.Build(${pt}, ${found}, ${text}, "${lang}")`);
+
+  it("keeps plain names and flags as before", () => {
+    expect(build('{ name = "Chest", nameRu = "Сундук", flags = 1 }', "true")).toBe("Chest (locked, found)");
+    expect(build('{ name = "Chest", nameRu = "Сундук", flags = 0 }', "false", "ru")).toBe("Сундук");
+  });
+
+  it("adds the rarity of the item itself", () => {
+    expect(build('{ name = "Phalar Aluve", nameRu = "Фалар Алюве", flags = 0, rarity = 4 }')).toBe("Phalar Aluve (legendary)");
+  });
+
+  it("lists notable loot on a second line, marking random picks", () => {
+    expect(build('{ name = "Chest", nameRu = "Сундук", flags = 2, loot = { { "Hammer", "Молот", 2, true }, { "Axe", "Топор", 1, false } } }')).toBe("Chest (trapped)\nInside: Hammer (rare), Axe (uncommon, maybe)");
+    expect(build('{ name = "Chest", nameRu = "Сундук", flags = 0, loot = { { "Hammer", "Молот", 2, true } } }', "false", "ru")).toBe("Сундук\nInside: Молот (rare)");
+  });
+});

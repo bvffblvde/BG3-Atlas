@@ -18,7 +18,9 @@
       "nameRu",
       "description",
       "descriptionRu",
-      "flags"
+      "flags",
+      "rarity",
+      "loot"
     ],
     "properties": {
       "id": {
@@ -117,6 +119,44 @@
           ]
         },
         "uniqueItems": true
+      },
+      "rarity": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4,
+        "description": "Rarity of the item itself: 0 none or common, 1 uncommon, 2 rare, 3 very rare, 4 legendary"
+      },
+      "loot": {
+        "type": "array",
+        "maxItems": 5,
+        "description": "Uncommon or better items placed in or dropped by this object, rarest first",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "nameRu",
+            "rarity",
+            "sure"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "nameRu": {
+              "type": "string"
+            },
+            "rarity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "sure": {
+              "type": "boolean",
+              "description": "false when the item is one of several random picks"
+            }
+          }
+        }
       }
     }
   }
