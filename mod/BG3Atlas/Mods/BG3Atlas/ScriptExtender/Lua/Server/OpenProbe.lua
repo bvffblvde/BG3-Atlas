@@ -11,6 +11,10 @@ OpenProbe.Events = {
     { "RequestCanLoot", 2 },
     { "CharacterLootedCharacter", 2 },
     { "TreasureGenerated", 1 },
+    { "DialogStarted", 2 },
+    { "DialogEnded", 2 },
+    { "DialogActorJoined", 4 },
+    { "DialogActorLeft", 4 },
 }
 OpenProbe.MaxLines = 300
 
