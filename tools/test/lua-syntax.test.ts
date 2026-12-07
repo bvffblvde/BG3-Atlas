@@ -73,6 +73,11 @@ describe("mod Lua files", () => {
     expect(src).toMatch(/Settings\.HideLegend\(pid\)/);
   });
 
+  it.each(files)("%s never truncates a multi value call behind and/or", (file) => {
+    const src = readFileSync(path.join(luaRoot, file), "utf8");
+    expect(src).not.toMatch(/local \w+, \w+ = [^\n]*\b(and|or) [\w.:]+\(/);
+  });
+
   it.each(files)("%s has no comments", (file) => {
     const ast = luaparse.parse(readFileSync(path.join(luaRoot, file), "utf8"), { luaVersion: "5.3", comments: true });
     expect(ast.comments ?? []).toEqual([]);

@@ -56,8 +56,11 @@ local function step()
             if Corpses.Candidate(info) then
                 seen[id] = true
                 local pos = P.Pos(e)
-                local lx, ly = pos and Points.ToLocal(map, pos[1], pos[3])
-                if lx then
+                local lx, ly = nil, nil
+                if pos then
+                    lx, ly = Points.ToLocal(map, pos[1], pos[3])
+                end
+                if lx and ly then
                     local building, floor = BG3Atlas.Submaps.Assign(map, pos[1], pos[2], pos[3])
                     local text = BG3Atlas.Locale.Text(BG3Atlas.Settings.Language())
                     local name = displayName(e) or text.corpse
