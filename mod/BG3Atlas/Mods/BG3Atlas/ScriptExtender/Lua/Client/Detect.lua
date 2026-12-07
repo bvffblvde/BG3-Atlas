@@ -37,6 +37,7 @@ local running = false
 local stats = {}
 local lastStats = nil
 local lastError = nil
+local offstageChanged = false
 
 local function resetStats()
     stats = { checked = 0, itemsSeen = 0, full = 0, empty = 0, unreadable = 0, missing = 0, marked = 0 }
@@ -115,6 +116,11 @@ local function check(entry, near)
         if entity then
             if P.Get(entity, "InventoryMember") then
                 mark(entry, "in inventory")
+            elseif P.Get(entity, "Transform") == nil then
+                if Points.SetOffstage(entry.id) then
+                    offstageChanged = true
+                    P.Log("off stage, hidden: " .. P.Str(entry.name) .. " " .. P.Str(entry.id))
+                end
             else
                 seenInWorld[entry.id] = true
                 stats.itemsSeen = stats.itemsSeen + 1
@@ -146,6 +152,8 @@ local function check(entry, near)
         end
     end
 end
+
+Detect.Check = check
 
 local function logStats()
     local now = Ext.Timer.MonotonicTime()
@@ -196,6 +204,10 @@ local function step()
         cursor = last + 1
         if cursor > #queue then
             cursor = 1
+        end
+        if offstageChanged and BG3Atlas.Layer then
+            offstageChanged = false
+            BG3Atlas.Layer.ForceRebuild()
         end
         logStats()
     end)

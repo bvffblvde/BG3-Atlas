@@ -140,7 +140,7 @@ local function inView(pt)
         end
         pt._keys = keys
     end
-    return keys[viewKey] == true and insideSubregion(pt)
+    return not pt.offstage and keys[viewKey] == true and insideSubregion(pt)
 end
 
 function Layer.ForceRebuild()

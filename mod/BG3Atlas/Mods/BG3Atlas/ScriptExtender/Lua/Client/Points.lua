@@ -13,6 +13,7 @@ end
 
 local byCategory = {}
 local ids = {}
+local byId = {}
 local counts = {}
 local total = 0
 
@@ -30,8 +31,9 @@ for _, map in ipairs(Points.Maps) do
         local cat = row[2]
         local list = byCategory[cat]
         if list then
-            ids[row[1]] = true
+            ids[row[1]] = cat
             list[#list + 1] = { id = row[1], x = row[3], y = row[4], name = row[5], nameRu = row[6], flags = row[7], submap = row[8], floor = row[9], rarity = row[10], loot = row[11], cat = cat, map = map }
+            byId[row[1]] = list[#list]
             counts[map][cat] = counts[map][cat] + 1
             total = total + 1
         end
@@ -61,7 +63,20 @@ function Points.HasMap(map)
 end
 
 function Points.Has(id)
-    return ids[id] == true
+    return ids[id] ~= nil
+end
+
+function Points.CategoryOf(id)
+    return ids[id]
+end
+
+function Points.SetOffstage(id)
+    local pt = byId[id]
+    if not pt or pt.offstage then
+        return false
+    end
+    pt.offstage = true
+    return true
 end
 
 function Points.AddDynamic(cat, pt)
@@ -69,7 +84,8 @@ function Points.AddDynamic(cat, pt)
     if not list or ids[pt.id] or not counts[pt.map] then
         return false
     end
-    ids[pt.id] = true
+    ids[pt.id] = cat
+    byId[pt.id] = pt
     pt.dynamic = true
     list[#list + 1] = pt
     counts[pt.map][cat] = (counts[pt.map][cat] or 0) + 1

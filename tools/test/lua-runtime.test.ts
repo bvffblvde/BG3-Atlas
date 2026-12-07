@@ -497,3 +497,92 @@ describe("Label.Build", () => {
     expect(build('{ name = "Dror", nameRu = "Дрор", flags = 0, cat = "boss", loot = { { "Axe", "Топор", 3, true } } }')).toBe("Dror\nCarries: Axe (very rare)");
   });
 });
+
+describe("Points.CategoryOf and SetOffstage", () => {
+  const stub = `BG3Atlas.Probe = { Log = function() end }
+Ext.Require = function(p)
+  if p:find("Categories") then return { "armor_unique", "chest" } end
+  if p:find("Maps") then return { { "M", 0, 0 } } end
+  return { { "mantle", "armor_unique", 1, 2, "Mantle", "Плащ", 0, nil, nil, 0, nil } }
+end
+`;
+  const q = (body: string) => run(["Points.lua"], `(function() local Pts = BG3Atlas.Points ${body} end)()`, stub);
+
+  it("tells the category of static and runtime points", () => {
+    expect(q('Pts.AddDynamic("chest", { id = "box", x = 1, y = 1, map = "M" }) return tostring(Pts.CategoryOf("mantle")) .. tostring(Pts.CategoryOf("box")) .. tostring(Pts.CategoryOf("nope"))')).toBe("armor_uniquechestnil");
+  });
+
+  it("marks a point as off stage once and reports the change", () => {
+    expect(q('local a = Pts.SetOffstage("mantle") local b = Pts.SetOffstage("mantle") local c = Pts.SetOffstage("nope") return tostring(a) .. tostring(b) .. tostring(c) .. tostring(Pts.ByCategory().armor_unique[1].offstage)')).toBe("truefalsefalsetrue");
+  });
+});
+
+describe("Detect.Check off stage items", () => {
+  const stub = `
+local off = {}
+local found = {}
+BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring }
+BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function() return false end, SetFound = function(id) found[#found + 1] = id end }
+BG3Atlas.Points = { SetOffstage = function(id) off[#off + 1] = id return true end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+Ext.Entity = { Get = function(id) if id == "stub" then return {} elseif id == "world" then return { Transform = {} } elseif id == "bag" then return { InventoryMember = {} } end end }
+`;
+  const check = (id: string) => run(["Detect.lua"], `(function() BG3Atlas.Detect.Check({ id = "${id}", cat = "armor_unique", map = "M", x = 0, y = 0, name = "n" }, false) return table.concat(off, ",") .. "|" .. table.concat(found, ",") end)()`, stub);
+
+  it("hides an item the client knows only as a stub without a world position", () => {
+    expect(check("stub")).toBe("stub|");
+  });
+
+  it("leaves items in the world alone and still marks items in an inventory as found", () => {
+    expect(check("world")).toBe("|");
+    expect(check("bag")).toBe("|bag");
+  });
+});
+
+describe("Server Events", () => {
+  const stub = `
+local sent = {}
+local handlers = {}
+local players = { ["S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12"] = true }
+local containers = { ["CONT_Crate_770e6121-e69a-4d9d-a603-b722cc44c4ff"] = true }
+BG3Atlas.Probe = { Log = function() end, Str = tostring }
+Ext.Osiris = { RegisterListener = function(name, arity, when, fn) handlers[name] = fn end }
+Ext.ServerNet = { BroadcastMessage = function(ch, payload) sent[#sent + 1] = payload end }
+Osi = { IsPlayer = function(g) return players[g] and 1 or 0 end, IsContainer = function(g) return containers[g] and 1 or 0 end }
+`;
+  const ev = (body: string) => run(["../Server/Events.lua"], `(function() ${body} return table.concat(sent, " ") end)()`, stub);
+
+  it("takes the uuid from the end of a guid string", () => {
+    expect(run(["../Server/Events.lua"], 'BG3Atlas.Events.Uuid("S_GOB_DrowCommander_25721313-0c15-4935-8176-9f134385451b")', stub)).toBe("25721313-0c15-4935-8176-9f134385451b");
+  });
+
+  it("reports containers a player starts using, not other items or other users", () => {
+    expect(ev('handlers.UseStarted("S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12", "CONT_Crate_770e6121-e69a-4d9d-a603-b722cc44c4ff") handlers.UseStarted("S_DEN_Smith_e2ad06ec-8034-479a-9f69-b86faea6dc79", "CONT_Crate_770e6121-e69a-4d9d-a603-b722cc44c4ff") handlers.UseStarted("S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12", "S_Stone_e9af18c3-67a7-45d7-889a-90880a5426c4")')).toBe("open:770e6121-e69a-4d9d-a603-b722cc44c4ff");
+  });
+
+  it("reports every other actor of a dialog the player is part of, in either join order, once", () => {
+    const p = '"S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12"';
+    expect(ev(`handlers.DialogActorJoined("D", 1, "S_Talli_f769815c-d437-4a45-9ae4-aebd53ec8f7c", 0) handlers.DialogActorJoined("D", 1, ${p}, 1) handlers.DialogActorJoined("D", 1, "S_Calli_c8bc8f03-c91c-42d4-829c-d16bb1df4a67", 2) handlers.DialogActorJoined("D", 1, "S_Talli_f769815c-d437-4a45-9ae4-aebd53ec8f7c", 0)`)).toBe("talk:f769815c-d437-4a45-9ae4-aebd53ec8f7c talk:c8bc8f03-c91c-42d4-829c-d16bb1df4a67");
+  });
+
+  it("ignores ambient dialogs between characters and forgets a dialog when it ends", () => {
+    const p = '"S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12"';
+    expect(ev(`handlers.DialogActorJoined("AD", 2, "S_A_02257c1c-bbec-4ae3-9bcb-31c75a0a982f", 0) handlers.DialogActorJoined("AD", 2, "S_B_0133f2ad-e121-4590-b5f0-a79413919805", 1) handlers.DialogEnded("AD", 2) handlers.DialogActorJoined("X", 2, ${p}, 0)`)).toBe("");
+  });
+});
+
+describe("Client Events", () => {
+  const stub = `
+local marked = {}
+local cats = { box = "chest", body = "remains", talli = "trader", npc = "quest_npc", boss = "boss", ring = "accessory" }
+BG3Atlas.Probe = { Log = function() end, Str = tostring }
+BG3Atlas.Points = { CategoryOf = function(id) return cats[id] end }
+BG3Atlas.Found = { SetFound = function(id, on) marked[#marked + 1] = id end }
+Ext.RegisterNetListener = function() end
+`;
+  const handle = (calls: string) => run(["Events.lua"], `(function() local E = BG3Atlas.ClientEvents ${calls} return table.concat(marked, ",") end)()`, stub);
+
+  it("marks opened containers and people talked to, nothing else", () => {
+    expect(handle('E.Handle("open:box") E.Handle("open:body") E.Handle("open:ring") E.Handle("talk:talli") E.Handle("talk:npc") E.Handle("talk:boss") E.Handle("open:nope") E.Handle("junk")')).toBe("box,body,talli,npc");
+  });
+});
