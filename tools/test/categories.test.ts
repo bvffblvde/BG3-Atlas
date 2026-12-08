@@ -120,6 +120,11 @@ describe("categorize", () => {
 });
 
 describe("flags", () => {
+  it("marks origin story objects that only some playthroughs get", () => {
+    expect(flags(input({ name: "S_ORI_Gale_ElminsterLetter" }))).toEqual(["story"]);
+    expect(flags(input({ name: "S_GLO_OriginalBook" }))).toEqual([]);
+  });
+
   it("locked by lock class", () => {
     expect(flags(input({ attrs: { LockDifficultyClassID: "4a2b" } }))).toEqual(["locked"]);
   });

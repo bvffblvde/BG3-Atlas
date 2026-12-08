@@ -13,6 +13,9 @@ Layer.PanelWidgets = { BG3A_PanelWidget = true, BG3A_PanelWidget_c = true }
 Layer.LegendWidgets = { JournalMap = true, JournalMap_c = true }
 Layer.LabelSize = 26
 Layer.SettleMs = 500
+Layer.SoftRebuildMs = 15000
+
+local softRebuild = {}
 
 local settle = {}
 
@@ -141,6 +144,10 @@ local function inView(pt)
         pt._keys = keys
     end
     return not pt.offstage and keys[viewKey] == true and insideSubregion(pt)
+end
+
+function Layer.RequestRebuild()
+    BG3Atlas.Guard.Request(softRebuild)
 end
 
 function Layer.ForceRebuild()
@@ -855,6 +862,9 @@ end
 local function loop(gen)
     if not running or gen ~= loopGen then
         return
+    end
+    if BG3Atlas.Guard.Due(softRebuild, Ext.Timer.MonotonicTime(), Layer.SoftRebuildMs) then
+        Layer.ForceRebuild()
     end
     if #gridToggleQueued > 0 or #fogToggleQueued > 0 then
         local grids, fogs = gridToggleQueued, fogToggleQueued

@@ -23,7 +23,7 @@ export type CategoryId =
   | "boss"
   | "animal";
 
-export type Flag = "locked" | "trapped" | "hidden";
+export type Flag = "locked" | "trapped" | "hidden" | "story";
 
 export interface CategoryInput {
   kind: "item" | "character";
@@ -170,6 +170,7 @@ export function flags(input: CategoryInput): Flag[] {
   if (isLocked(input)) out.push("locked");
   if (isTrapped(input)) out.push("trapped");
   if (isHidden(input)) out.push("hidden");
+  if (/^S_ORI_/.test(input.name)) out.push("story");
   return out;
 }
 

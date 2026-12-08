@@ -207,7 +207,7 @@ local function step()
         end
         if offstageChanged and BG3Atlas.Layer then
             offstageChanged = false
-            BG3Atlas.Layer.ForceRebuild()
+            BG3Atlas.Layer.RequestRebuild()
         end
         logStats()
     end)

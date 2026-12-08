@@ -30,6 +30,7 @@ BG3Atlas.Locale.Add("en", {
     flagLocked = "locked",
     flagTrapped = "trapped",
     flagHidden = "hidden",
+    flagStory = "only in some stories",
     flagFound = "found",
     chest = "Chests",
     container = "Barrels and crates",

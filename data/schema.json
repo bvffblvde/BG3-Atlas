@@ -115,7 +115,8 @@
           "enum": [
             "locked",
             "trapped",
-            "hidden"
+            "hidden",
+            "story"
           ]
         },
         "uniqueItems": true

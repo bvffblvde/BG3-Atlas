@@ -479,12 +479,16 @@ describe("Detect.Add", () => {
 });
 
 describe("Label.Build", () => {
-  const text = '{ flagLocked = "locked", flagTrapped = "trapped", flagHidden = "hidden", flagFound = "found", rarity1 = "uncommon", rarity2 = "rare", rarity3 = "very rare", rarity4 = "legendary", lootInside = "Inside", lootCarried = "Carries", lootMaybe = "maybe" }';
+  const text = '{ flagLocked = "locked", flagTrapped = "trapped", flagHidden = "hidden", flagStory = "story", flagFound = "found", rarity1 = "uncommon", rarity2 = "rare", rarity3 = "very rare", rarity4 = "legendary", lootInside = "Inside", lootCarried = "Carries", lootMaybe = "maybe" }';
   const build = (pt: string, found = "false", lang = "en") => run(["Label.lua"], `BG3Atlas.Label.Build(${pt}, ${found}, ${text}, "${lang}")`);
 
   it("keeps plain names and flags as before", () => {
     expect(build('{ name = "Chest", nameRu = "Сундук", flags = 1 }', "true")).toBe("Chest (locked, found)");
     expect(build('{ name = "Chest", nameRu = "Сундук", flags = 0 }', "false", "ru")).toBe("Сундук");
+  });
+
+  it("notes origin story objects", () => {
+    expect(build('{ name = "Letter", nameRu = "Письмо", flags = 8 }')).toBe("Letter (story)");
   });
 
   it("adds the rarity of the item itself", () => {
@@ -584,5 +588,12 @@ Ext.RegisterNetListener = function() end
 
   it("marks opened containers and people talked to, nothing else", () => {
     expect(handle('E.Handle("open:box") E.Handle("open:body") E.Handle("open:ring") E.Handle("talk:talli") E.Handle("talk:npc") E.Handle("talk:boss") E.Handle("open:nope") E.Handle("junk")')).toBe("box,body,talli,npc");
+  });
+});
+
+describe("Guard.Due", () => {
+  it("lets a pending rebuild through at most once per interval", () => {
+    const expr = '(function() local G = BG3Atlas.Guard local st = {} local out = {} G.Request(st) out[1] = G.Due(st, 0, 1000) G.Request(st) out[2] = G.Due(st, 500, 1000) out[3] = G.Due(st, 1000, 1000) out[4] = G.Due(st, 3000, 1000) return table.concat({ tostring(out[1]), tostring(out[2]), tostring(out[3]), tostring(out[4]) }, ",") end)()';
+    expect(run(["Guard.lua"], expr)).toBe("true,false,true,false");
   });
 });

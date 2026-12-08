@@ -5,7 +5,7 @@ local Corpses = {}
 BG3Atlas.Corpses = Corpses
 
 Corpses.Category = "remains"
-Corpses.PeriodMs = 3000
+Corpses.PeriodMs = 5000
 Corpses.MaxPerStep = 40
 
 function Corpses.Candidate(info)
@@ -39,7 +39,7 @@ local function step()
         return
     end
     local added = 0
-    for _, e in ipairs(Ext.Entity.GetAllEntitiesWithComponent("Health")) do
+    for _, e in ipairs(Ext.Entity.GetAllEntitiesWithComponent("ClientCharacter")) do
         if added >= Corpses.MaxPerStep then
             break
         end
@@ -74,7 +74,7 @@ local function step()
         end
     end
     if added > 0 then
-        Layer.ForceRebuild()
+        Layer.RequestRebuild()
         if BG3Atlas.Panel then
             BG3Atlas.Panel.MarkDirty()
         end

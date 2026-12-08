@@ -30,6 +30,7 @@ BG3Atlas.Locale.Add("ru", {
     flagLocked = "заперто",
     flagTrapped = "ловушка",
     flagHidden = "спрятано",
+    flagStory = "не во всех прохождениях",
     flagFound = "найдено",
     chest = "Сундуки",
     container = "Бочки и ящики",

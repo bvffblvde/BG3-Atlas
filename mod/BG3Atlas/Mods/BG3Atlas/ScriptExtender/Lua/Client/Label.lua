@@ -1,7 +1,7 @@
 local Label = {}
 BG3Atlas.Label = Label
 
-local flagKeys = { [1] = "flagLocked", [2] = "flagTrapped", [4] = "flagHidden" }
+local flagKeys = { [1] = "flagLocked", [2] = "flagTrapped", [4] = "flagHidden", [8] = "flagStory" }
 local carriers = { trader = true, quest_npc = true, boss = true, animal = true }
 
 function Label.Build(pt, found, text, lang)
@@ -11,7 +11,7 @@ function Label.Build(pt, found, text, lang)
     if pt.rarity and pt.rarity > 0 then
         extra[#extra + 1] = text["rarity" .. pt.rarity]
     end
-    for _, bit in ipairs({ 1, 2, 4 }) do
+    for _, bit in ipairs({ 1, 2, 4, 8 }) do
         if pt.flags and (pt.flags & bit) ~= 0 then
             extra[#extra + 1] = text[flagKeys[bit]]
         end

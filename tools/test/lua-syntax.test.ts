@@ -73,6 +73,15 @@ describe("mod Lua files", () => {
     expect(src).toMatch(/Settings\.HideLegend\(pid\)/);
   });
 
+  it("runtime additions ask for a throttled rebuild instead of forcing one", () => {
+    for (const f of ["Corpses.lua", "Detect.lua"]) {
+      const src = readFileSync(path.join(luaRoot, "Client", f), "utf8");
+      expect(src).not.toContain("ForceRebuild");
+      expect(src).toContain("RequestRebuild");
+    }
+    expect(readFileSync(path.join(luaRoot, "Client", "Corpses.lua"), "utf8")).toContain('GetAllEntitiesWithComponent("ClientCharacter")');
+  });
+
   it.each(files)("%s never truncates a multi value call behind and/or", (file) => {
     const src = readFileSync(path.join(luaRoot, file), "utf8");
     expect(src).not.toMatch(/local \w+, \w+ = [^\n]*\b(and|or) [\w.:]+\(/);
