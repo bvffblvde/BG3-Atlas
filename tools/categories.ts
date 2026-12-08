@@ -4,6 +4,7 @@ export type CategoryId =
   | "chest"
   | "container"
   | "remains"
+  | "fallen"
   | "weapon_unique"
   | "armor_unique"
   | "accessory"
@@ -154,6 +155,7 @@ export const categoryRules: { id: CategoryId; test: (i: CategoryInput) => boolea
   { id: "valuable", test: (i) => !isCharacter(i) && (/^(Gold|PreciousGem)/.test(objectCategory(i)) || anyName(i, /LOOT_Gold|Gold_Stash|LOOT_GEN_Gem|(^|_)GEM_/)) },
   { id: "notable", test: (i) => isNotable(i) },
   { id: "chest", test: (i) => !isCharacter(i) && isContainer(i) && hasLoot(i) && (templateName(i, chestRe) || isLocked(i)) },
+  { id: "fallen", test: () => false },
   { id: "remains", test: (i) => !isCharacter(i) && isContainer(i) && hasLoot(i) && templateName(i, remainsRe) },
   { id: "container", test: (i) => !isCharacter(i) && isContainer(i) && hasLoot(i) },
 ];

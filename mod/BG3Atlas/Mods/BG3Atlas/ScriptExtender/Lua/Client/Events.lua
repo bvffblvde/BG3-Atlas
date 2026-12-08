@@ -5,7 +5,7 @@ BG3Atlas.ClientEvents = ClientEvents
 
 ClientEvents.Channel = "BG3Atlas_Events"
 ClientEvents.Marks = {
-    open = { chest = true, container = true, remains = true },
+    open = { chest = true, container = true, remains = true, fallen = true },
     talk = { trader = true, quest_npc = true, animal = true },
 }
 

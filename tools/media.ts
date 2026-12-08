@@ -165,7 +165,7 @@ export function coverHtml(): string {
 }
 
 const groups: { title: string; ids: CategoryId[] }[] = [
-  { title: "Loot", ids: ["chest", "container", "remains", "weapon_unique", "armor_unique", "accessory", "scroll", "book", "key", "ingredient", "valuable", "notable"] },
+  { title: "Loot", ids: ["chest", "container", "remains", "fallen", "weapon_unique", "armor_unique", "accessory", "scroll", "book", "key", "ingredient", "valuable", "notable"] },
   { title: "World", ids: ["trap", "hidden_stash", "lever", "locked_door", "waypoint"] },
   { title: "Characters", ids: ["trader", "quest_npc", "boss", "animal"] },
 ];
@@ -174,6 +174,7 @@ export const names: Record<CategoryId, { en: string; ru: string }> = {
   chest: { en: "Chests", ru: "Сундуки" },
   container: { en: "Barrels and crates", ru: "Бочки и ящики" },
   remains: { en: "Remains", ru: "Останки" },
+  fallen: { en: "Fallen", ru: "Павшие" },
   weapon_unique: { en: "Unique weapons", ru: "Уникальное оружие" },
   armor_unique: { en: "Unique armour", ru: "Уникальная броня" },
   accessory: { en: "Accessories", ru: "Аксессуары" },

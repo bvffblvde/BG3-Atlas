@@ -80,6 +80,8 @@ describe("mod Lua files", () => {
       expect(src).toContain("RequestRebuild");
     }
     expect(readFileSync(path.join(luaRoot, "Client", "Corpses.lua"), "utf8")).toContain('GetAllEntitiesWithComponent("ClientCharacter")');
+    expect(readFileSync(path.join(luaRoot, "Client", "Corpses.lua"), "utf8")).toContain('Corpses.Category = "fallen"');
+    expect(readFileSync(path.join(luaRoot, "Client", "Detect.lua"), "utf8")).toContain("fallen = true");
   });
 
   it.each(files)("%s never truncates a multi value call behind and/or", (file) => {

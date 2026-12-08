@@ -4,7 +4,7 @@ local Points = BG3Atlas.Points
 local Corpses = {}
 BG3Atlas.Corpses = Corpses
 
-Corpses.Category = "remains"
+Corpses.Category = "fallen"
 Corpses.PeriodMs = 5000
 Corpses.MaxPerStep = 40
 

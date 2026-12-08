@@ -35,6 +35,7 @@ BG3Atlas.Locale.Add("en", {
     chest = "Chests",
     container = "Barrels and crates",
     remains = "Remains",
+    fallen = "Fallen",
     weapon_unique = "Weapons",
     armor_unique = "Armour",
     accessory = "Accessories",

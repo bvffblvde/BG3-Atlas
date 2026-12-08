@@ -26,6 +26,7 @@ local containerCategories = {
     chest = true,
     container = true,
     remains = true,
+    fallen = true,
 }
 
 local queue = nil

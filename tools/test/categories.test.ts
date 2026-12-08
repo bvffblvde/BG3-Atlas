@@ -200,3 +200,10 @@ describe("notable items", () => {
     expect(isInteresting(obj(["Quest_FOR_SussurBark"]))).toBe(true);
   });
 });
+
+describe("fallen", () => {
+  it("is a runtime only category that no level object falls into", () => {
+    expect(categorize(input({ kind: "character", attrs: { DefaultDialog: "" } }))).not.toBe("fallen");
+    expect(categorize(input({ templateNames: ["Skeleton_Corpse_A"], attrs: { InventoryType: "2" }, inventory: ["X"] }))).toBe("remains");
+  });
+});

@@ -35,6 +35,7 @@ BG3Atlas.Locale.Add("ru", {
     chest = "Сундуки",
     container = "Бочки и ящики",
     remains = "Останки",
+    fallen = "Павшие",
     weapon_unique = "Оружие",
     armor_unique = "Броня",
     accessory = "Аксессуары",

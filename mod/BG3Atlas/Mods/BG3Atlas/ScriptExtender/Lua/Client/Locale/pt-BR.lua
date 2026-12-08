@@ -35,6 +35,7 @@ BG3Atlas.Locale.Add("pt-BR", {
     chest = "Baús",
     container = "Barris e caixotes",
     remains = "Restos mortais",
+    fallen = "Caídos",
     weapon_unique = "Armas",
     armor_unique = "Armaduras",
     accessory = "Acessórios",
