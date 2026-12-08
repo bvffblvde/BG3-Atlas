@@ -15,7 +15,7 @@ local function sel(player)
 end
 
 Panel.BaseWidth = 680
-Panel.OptionCount = 3
+Panel.OptionCount = 4
 
 function Panel.Nav(cur, dir, n, k)
     k = k or 2
@@ -94,6 +94,9 @@ local function register()
         Sel_size = { Type = "Single" },
         Sel_legend = { Type = "Single" },
         Sel_found = { Type = "Single" },
+        Sel_fights = { Type = "Single" },
+        FightsText = { Type = "String" },
+        ToggleFights = { Type = "Command" },
     }
     for _, cat in ipairs(Points.Categories) do
         props["Label_" .. cat] = { Type = "String" }
@@ -130,6 +133,7 @@ local function fillModel(vm, player)
     P.Set(vm, "AllText", text.all)
     P.Set(vm, "NoneText", text.none)
     P.Set(vm, "FoundText", text["found" .. Settings.FoundMode()])
+    P.Set(vm, "FightsText", Settings.ShowFights() and text.fights1 or text.fights0)
     P.Set(vm, "FogText", Settings.FogOnly(player) and text.fogOn or text.fogOff)
     P.Set(vm, "GridText", text["mapStyle" .. Settings.MapStyle(player)])
     P.Set(vm, "SizeText", text["panelSize" .. Settings.PanelSize(player)])
@@ -160,6 +164,7 @@ local function fillModel(vm, player)
     P.Set(vm, "Sel_size", (sel(player) == n + 1) and 1.0 or 0.0)
     P.Set(vm, "Sel_legend", (sel(player) == n + 2) and 1.0 or 0.0)
     P.Set(vm, "Sel_found", (sel(player) == n + 3) and 1.0 or 0.0)
+    P.Set(vm, "Sel_fights", (sel(player) == n + 4) and 1.0 or 0.0)
     P.Set(vm, "PadHint", text.padHint)
     P.Set(vm, "ToggleMarkText", text.toggleMark)
 end
@@ -190,6 +195,12 @@ function Panel.CycleSize(player)
     if BG3Atlas.Layer then
         BG3Atlas.Layer.ForceRebuild()
     end
+    version = version + 1
+end
+
+function Panel.ToggleFights()
+    Settings.SetShowFights(not Settings.ShowFights())
+    Settings.Save()
     version = version + 1
 end
 
@@ -233,6 +244,8 @@ local function newModel(player)
             Panel.ToggleLegend(player)
         elseif sel(player) == n + 3 then
             Panel.CycleFound()
+        elseif sel(player) == n + 4 then
+            Panel.ToggleFights()
         elseif cat then
             Settings.SetEnabled(cat, not Settings.IsEnabled(cat))
             Settings.Save()
@@ -257,6 +270,9 @@ local function newModel(player)
     end)
     guarded(vm, player, "ToggleLegend", function()
         Panel.ToggleLegend(player)
+    end)
+    guarded(vm, player, "ToggleFights", function()
+        Panel.ToggleFights()
     end)
     guarded(vm, player, "ToggleFound", function()
         Panel.CycleFound()

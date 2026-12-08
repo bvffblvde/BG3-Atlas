@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { buildFights, type FightMember } from "../lib/fights.ts";
+
+function m(over: Partial<FightMember>): FightMember {
+  return { id: "x", group: "g1", pos: [0, 0, 0], name: "Goblin", nameRu: "Гоблин", boss: false, level: 0, ambush: false, hostile: true, ...over };
+}
+
+describe("buildFights", () => {
+  it("makes one area per group with a centre, a padded radius and a counted label", () => {
+    const [f] = buildFights("WLD", [m({ id: "a", pos: [0, 0, 0] }), m({ id: "b", pos: [10, 0, 0] }), m({ id: "c", pos: [5, 0, 10], name: "Bugbear", nameRu: "Багбир", level: 3 })]);
+    expect(f.x).toBe(5);
+    expect(f.z).toBeCloseTo(3.33, 1);
+    expect(f.radius).toBeGreaterThanOrEqual(12);
+    expect(f.label).toBe("Goblin ×2, Bugbear");
+    expect(f.labelRu).toBe("Гоблин ×2, Багбир");
+    expect(f.level).toBe(3);
+    expect(f.members.sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("puts the boss first and keeps at most three names", () => {
+    const [f] = buildFights("WLD", [m({ id: "1" }), m({ id: "2", name: "Wolf" }), m({ id: "3", name: "Rat" }), m({ id: "4", name: "Bat" }), m({ id: "5", name: "Dror", boss: true })]);
+    expect(f.label.split(", ")[0]).toBe("Dror");
+    expect(f.label.split(", ")).toHaveLength(3);
+  });
+
+  it("splits a group whose members stand far apart into several areas", () => {
+    const fights = buildFights("WLD", [m({ id: "a", pos: [0, 0, 0] }), m({ id: "b", pos: [20, 0, 0] }), m({ id: "c", pos: [200, 0, 0] })]);
+    expect(fights.map((f) => f.members.length).sort()).toEqual([1, 2]);
+    expect(new Set(fights.map((f) => f.id)).size).toBe(2);
+  });
+
+  it("is hostile when any member is, marks ambushes and gives a small group a minimum size", () => {
+    const [f] = buildFights("WLD", [m({ id: "a", hostile: false }), m({ id: "b", hostile: true, ambush: true })]);
+    expect(f.hostile).toBe(true);
+    expect(f.ambush).toBe(true);
+    const [solo] = buildFights("WLD", [m({ id: "s", group: "g2" })]);
+    expect(solo.radius).toBe(10);
+  });
+});

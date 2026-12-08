@@ -4,7 +4,7 @@ BG3Atlas.Settings = S
 S.File = "BG3Atlas/settings.json"
 S.DefaultOff = { container = true, remains = true }
 
-local state = { disabled = {}, enabled = {}, hideFound = false, foundMode = 0, fogOnly = true, mapStyle = 0, panelSize = 0, hideLegend = false, view = {} }
+local state = { disabled = {}, enabled = {}, hideFound = false, foundMode = 0, showFights = false, fogOnly = true, mapStyle = 0, panelSize = 0, hideLegend = false, view = {} }
 
 local function validStyle(v)
     local n = tonumber(v)
@@ -26,7 +26,7 @@ S.PanelScales = { [0] = 1, [1] = 1.3, [2] = 1.6 }
 local lang = nil
 
 function S.Parse(text)
-    local out = { disabled = {}, enabled = {}, hideFound = false, foundMode = 0, fogOnly = true, mapStyle = 0, panelSize = 0, hideLegend = false, view = {} }
+    local out = { disabled = {}, enabled = {}, hideFound = false, foundMode = 0, showFights = false, fogOnly = true, mapStyle = 0, panelSize = 0, hideLegend = false, view = {} }
     if type(text) ~= "string" or text == "" then
         return out
     end
@@ -42,6 +42,7 @@ function S.Parse(text)
         out.foundMode = 1
     end
     out.hideFound = out.foundMode == 1
+    out.showFights = data.showFights == true
     out.fogOnly = data.fogOnly ~= false
     local style = validStyle(data.mapStyle)
     if style then
@@ -100,7 +101,7 @@ function S.Save()
     state.mapStyle = first.mapStyle
     state.panelSize = validSize(first.panelSize)
     state.hideLegend = first.hideLegend == true
-    local text = '{"disabled":' .. jsonSet(state.disabled) .. ',"enabled":' .. jsonSet(state.enabled) .. ',"hideFound":' .. ((state.foundMode or 0) == 1 and "true" or "false") .. ',"foundMode":' .. tostring(state.foundMode or 0) .. ',"fogOnly":' .. (state.fogOnly and "true" or "false") .. ',"mapStyle":' .. tostring(state.mapStyle or 0) .. ',"panelSize":' .. tostring(state.panelSize) .. ',"hideLegend":' .. (state.hideLegend and "true" or "false") .. ',"view":{' .. table.concat(views, ",") .. "}" .. (state.language and (',"language":"' .. state.language .. '"') or "") .. "}"
+    local text = '{"disabled":' .. jsonSet(state.disabled) .. ',"enabled":' .. jsonSet(state.enabled) .. ',"hideFound":' .. ((state.foundMode or 0) == 1 and "true" or "false") .. ',"foundMode":' .. tostring(state.foundMode or 0) .. ',"showFights":' .. (state.showFights and "true" or "false") .. ',"fogOnly":' .. (state.fogOnly and "true" or "false") .. ',"mapStyle":' .. tostring(state.mapStyle or 0) .. ',"panelSize":' .. tostring(state.panelSize) .. ',"hideLegend":' .. (state.hideLegend and "true" or "false") .. ',"view":{' .. table.concat(views, ",") .. "}" .. (state.language and (',"language":"' .. state.language .. '"') or "") .. "}"
     Ext.IO.SaveFile(S.File, text)
 end
 
@@ -123,6 +124,14 @@ function S.SetAll(categories, on)
     for _, cat in ipairs(categories) do
         S.SetEnabled(cat, on)
     end
+end
+
+function S.ShowFights()
+    return state.showFights == true
+end
+
+function S.SetShowFights(on)
+    state.showFights = on == true
 end
 
 function S.FoundMode()

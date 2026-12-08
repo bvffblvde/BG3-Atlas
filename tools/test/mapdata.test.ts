@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import luaparse from "luaparse";
 import { describe, expect, it } from "vitest";
-import { luaString, pointsLua, readMapOrigin, submapsLua, toMapLocal } from "../lib/mapdata.ts";
+import { fightsLua, luaString, pointsLua, readMapOrigin, submapsLua, toMapLocal } from "../lib/mapdata.ts";
 import type { Point } from "../lib/points.ts";
 
 function point(over: Partial<Point>): Point {
@@ -130,5 +130,17 @@ describe("submapsLua", () => {
   it("writes boxes with building, floor, center, half size, rotation and area", () => {
     expect(lua).toContain('{"Underdark",3,1,2,3,4,5,6,0,0,0,1,96}');
     expect(lua).toContain("{nil,0,0,0,0,10,1000000000,10,0,0.5,0,0.8660254,400}");
+  });
+});
+
+describe("fightsLua", () => {
+  const lua = fightsLua(
+    [{ id: "g#0", map: "WLD_Main_A", x: 212.35, y: 0, z: 425.93, radius: 12.5, label: 'Goblin "A" ×2', labelRu: "Гоблин ×2", hostile: true, level: 3, ambush: false, members: ["m1", "m2"] }],
+    origin,
+  );
+
+  it("writes id, local position, radius, labels, flags, level, submap and members", () => {
+    expect(() => luaparse.parse(lua, { luaVersion: "5.3" })).not.toThrow();
+    expect(lua).toContain('{"g#0",1412.35,491.57,12.5,"Goblin \\"A\\" ×2","Гоблин ×2",true,3,false,nil,nil,{"m1","m2"}}');
   });
 });

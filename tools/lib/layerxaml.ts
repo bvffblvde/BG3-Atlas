@@ -55,6 +55,52 @@ function pointsControl(id: CategoryId, kind: "Cat" | "Found"): string {
   ].join("\n");
 }
 
+const fightGlyph = "M6.5,17.5 L15.5,8.5 M8.5,8.5 L17.5,17.5 M14,7 L17,7 L17,10 M7,7 L10,7 M7,7 L7,10";
+
+function areasControl(kind: "hostile" | "other", fill: string, stroke: string, rim: string): string {
+  const scale = "{Binding MinWidth, RelativeSource={RelativeSource AncestorType=ls:LSWorldMap}}";
+  return [
+    `${pad(32)}<ItemsControl x:Name="BG3A_Areas_${kind}" ItemsSource="{Binding Areas_${kind}}">`,
+    `${pad(36)}<ItemsControl.ItemsPanel>`,
+    `${pad(40)}<ItemsPanelTemplate>`,
+    `${pad(44)}<Canvas />`,
+    `${pad(40)}</ItemsPanelTemplate>`,
+    `${pad(36)}</ItemsControl.ItemsPanel>`,
+    `${pad(36)}<ItemsControl.ItemTemplate>`,
+    `${pad(40)}<DataTemplate>`,
+    `${pad(44)}<Canvas>`,
+    `${pad(48)}<Ellipse Canvas.Left="{Binding Left}" Canvas.Top="{Binding Top}" Width="{Binding Size}" Height="{Binding Size}" Fill="${fill}" Stroke="${stroke}" StrokeThickness="0.8" IsHitTestVisible="False"/>`,
+    `${pad(48)}<Canvas>`,
+    `${pad(52)}<Canvas.RenderTransform>`,
+    `${pad(56)}<TransformGroup>`,
+    `${pad(60)}<TranslateTransform X="-12" Y="-12"/>`,
+    `${pad(60)}<ScaleTransform ScaleX="${scale}" ScaleY="${scale}"/>`,
+    `${pad(60)}<TranslateTransform X="{Binding PosX}" Y="{Binding PosY}"/>`,
+    `${pad(56)}</TransformGroup>`,
+    `${pad(52)}</Canvas.RenderTransform>`,
+    `${pad(52)}<Canvas Width="24" Height="24" Background="#01000000">`,
+    `${pad(56)}<Canvas.ToolTip>`,
+    `${pad(60)}<ToolTip Placement="Right" HorizontalOffset="6">`,
+    `${pad(64)}<ToolTip.Template>`,
+    `${pad(68)}<ControlTemplate TargetType="ToolTip">`,
+    `${pad(72)}<Border Background="#F01A1208" BorderBrush="#FF8C7346" BorderThickness="1" Padding="14,8,14,9">`,
+    `${pad(76)}<TextBlock Text="{Binding Label}" FontSize="{Binding LabelSize}" Foreground="#FFF2DDA0"/>`,
+    `${pad(72)}</Border>`,
+    `${pad(68)}</ControlTemplate>`,
+    `${pad(64)}</ToolTip.Template>`,
+    `${pad(60)}</ToolTip>`,
+    `${pad(56)}</Canvas.ToolTip>`,
+    `${pad(56)}<Ellipse Width="24" Height="24" Fill="#EB1A1208" Stroke="${rim}" StrokeThickness="2.2"/>`,
+    `${pad(56)}<Path Data="${fightGlyph}" Stroke="#FFF2DDA0" StrokeThickness="1.7"/>`,
+    `${pad(52)}</Canvas>`,
+    `${pad(48)}</Canvas>`,
+    `${pad(44)}</Canvas>`,
+    `${pad(40)}</DataTemplate>`,
+    `${pad(36)}</ItemsControl.ItemTemplate>`,
+    `${pad(32)}</ItemsControl>`,
+  ].join("\n");
+}
+
 function searchControl(): string {
   const scale = "{Binding MinWidth, RelativeSource={RelativeSource AncestorType=ls:LSWorldMap}}";
   return [
@@ -91,6 +137,8 @@ export function layerXaml(): string {
     `${pad(40)}<MatrixTransform Matrix="{Binding ProjectionMatrix,RelativeSource={RelativeSource AncestorType=ls:LSWorldMap}}" />`,
     `${pad(36)}</TransformGroup>`,
     `${pad(32)}</Grid.RenderTransform>`,
+    areasControl("other", "#24B8A57A", "#99B8A57A", "#FFB8A57A"),
+    areasControl("hostile", "#30D0402F", "#C0E05040", "#FFE05040"),
     ...categoryRules.map((r) => pointsControl(r.id, "Found")),
     ...categoryRules.map((r) => pointsControl(r.id, "Cat")),
     searchControl(),

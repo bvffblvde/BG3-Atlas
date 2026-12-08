@@ -49,11 +49,11 @@ describe("layerXaml", () => {
 
   it("makes icons clickable with a tooltip, dims found ones, keeps the empty layer transparent to the mouse", () => {
     expect(xaml).not.toContain("Command=");
-    expect(xaml.split('<TextBlock Text="{Binding Label}" FontSize="{Binding LabelSize}"').length - 1).toBe(ids.length * 2);
-    expect(xaml.split("<ToolTip.Template>").length - 1).toBe(ids.length * 2);
-    expect(xaml.split('<ToolTip Placement="Right" HorizontalOffset="6">').length - 1).toBe(ids.length * 2);
+    expect(xaml.split('<TextBlock Text="{Binding Label}" FontSize="{Binding LabelSize}"').length - 1).toBe(ids.length * 2 + 2);
+    expect(xaml.split("<ToolTip.Template>").length - 1).toBe(ids.length * 2 + 2);
+    expect(xaml.split('<ToolTip Placement="Right" HorizontalOffset="6">').length - 1).toBe(ids.length * 2 + 2);
     expect(xaml).not.toContain("LSTooltip");
-    expect(xaml.split("Opacity=\"{Binding LootMark}\"").length - 1).toBe(xaml.split("<ToolTip.Template>").length - 1);
+    expect(xaml.split("Opacity=\"{Binding LootMark}\"").length - 1).toBe(ids.length * 2);
     expect(xaml).toMatch(/x:Name="BG3A_Found_trap"[^>]*Opacity="0.45"/);
     expect(xaml).not.toMatch(/x:Name="BG3A_Layer"[^>]*IsHitTestVisible/);
   });
@@ -61,6 +61,15 @@ describe("layerXaml", () => {
   it("draws search highlights on top without catching the mouse", () => {
     expect(xaml).toMatch(/x:Name="BG3A_Search" ItemsSource="\{Binding Search\}" IsHitTestVisible="False"/);
     expect(xaml.lastIndexOf('x:Name="BG3A_Search"')).toBeGreaterThan(xaml.lastIndexOf('x:Name="BG3A_Cat_'));
+  });
+
+  it("draws fight areas under every icon, scaled with the map and transparent to the mouse, with a marker carrying the tooltip", () => {
+    for (const kind of ["hostile", "other"]) {
+      expect(xaml).toContain(`x:Name="BG3A_Areas_${kind}" ItemsSource="{Binding Areas_${kind}}"`);
+      expect(xaml.indexOf(`BG3A_Areas_${kind}`)).toBeLessThan(xaml.indexOf("BG3A_Found_"));
+    }
+    expect(xaml).toMatch(/<Ellipse Canvas.Left="{Binding Left}" Canvas.Top="{Binding Top}" Width="{Binding Size}" Height="{Binding Size}"[^>]*IsHitTestVisible="False"/);
+    expect(xaml.split("<ToolTip.Template>").length - 1).toBe(ids.length * 2 + 2);
   });
 
   it("avoids constructs that crashed the game", () => {

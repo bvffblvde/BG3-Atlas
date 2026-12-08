@@ -33,6 +33,7 @@ describe("unpackJobs", () => {
     expect(has(pak, "*/Tags/*")).toBe(true);
     expect(has(pak, "*/Stats/Generated/TreasureTable.txt")).toBe(true);
     expect(has(pak, "*/Stats/Generated/Equipment.txt")).toBe(true);
+    expect(has(pak, "*/Factions/*")).toBe(true);
   });
 
   it("includes english and russian localization paks whole", () => {

@@ -12,6 +12,9 @@ import { loadTagNames } from "./lib/tags.ts";
 import { TemplateIndex } from "./lib/templates.ts";
 import { parseTreasure, TreasureIndex } from "./lib/treasure.ts";
 import { EquipmentIndex, parseEquipment } from "./lib/equipment.ts";
+import { FactionIndex, readFactions, readRelations } from "./lib/factions.ts";
+import { buildFights, type Fight, type FightMember } from "./lib/fights.ts";
+import { categoryInput, displayName } from "./lib/points.ts";
 import type { LootSources } from "./lib/loot.ts";
 import { loadWaypoints } from "./lib/waypoints.ts";
 
@@ -55,6 +58,10 @@ const equipment = new EquipmentIndex(
     .filter((f) => existsSync(f))
     .flatMap((f) => parseEquipment(readFileSync(f, "utf8"))),
 );
+const factionFiles = (name: string) => publicFiles("Factions", (n) => n === name).map(readLsxFile);
+const heroFaction = readFactions(factionFiles("Factions.lsx").flat()).find((x) => x.name === "Hero Player1")?.id ?? "";
+const factions = new FactionIndex(readFactions(factionFiles("Factions.lsx").flat()), readRelations(factionFiles("Relations.lsx").flat()), heroFaction);
+const fights: Fight[] = [];
 const statNames = new Map<string, string>();
 for (const t of templates.all()) {
   const stat = t.attrs.Stats;
@@ -84,11 +91,29 @@ for (const group of mapGroups) {
   const objects = readGroup(lsx, templates, group);
   objectCount += objects.length;
   let mapPoints = 0;
+  const members: FightMember[] = [];
   for (const obj of objects) {
     const entry = { ...buildPoint(obj, ctx), objectName: templates.resolved(obj.template).names[0] || obj.name };
     if (entry.point) mapPoints++;
+    const group = obj.kind === "character" ? obj.attrs.CombatGroupID : undefined;
+    if (group) {
+      const input = categoryInput(obj, ctx);
+      const level = Number(obj.attrs.LevelOverride);
+      members.push({
+        id: obj.id,
+        group,
+        pos: obj.pos,
+        name: displayName(obj, input, ctx, "en"),
+        nameRu: displayName(obj, input, ctx, "ru"),
+        boss: input.attrs.IsBoss === "True",
+        level: level > 0 ? level : Number(input.stat?.data.Level ?? 0) || 0,
+        ambush: /Ambush/i.test(obj.name),
+        hostile: factions.hostileToPlayer(input.attrs.Faction),
+      });
+    }
     entries.push(entry);
   }
+  fights.push(...buildFights(group.main, members));
   console.log(`${group.main}: ${levels.length} levels, ${submaps.length} submaps, ${objects.length} objects, ${mapPoints} points`);
 }
 
@@ -99,6 +124,8 @@ const report = buildReport(entries);
 mkdirSync(dataDir, { recursive: true });
 writeFileSync(path.join(dataDir, "points.json"), JSON.stringify(points, null, 1));
 writeFileSync(path.join(dataDir, "report.json"), JSON.stringify(report, null, 2));
+writeFileSync(path.join(dataDir, "fights.json"), JSON.stringify(fights, null, 1));
+console.log(`fights ${fights.length}, hostile ${fights.filter((x) => x.hostile).length}`);
 const sample = points
   .filter((p) => p.map === "WLD_Main_A")
   .sort((a, b) => Math.hypot(a.pos.x - sampleCenter.x, a.pos.z - sampleCenter.z) - Math.hypot(b.pos.x - sampleCenter.x, b.pos.z - sampleCenter.z))

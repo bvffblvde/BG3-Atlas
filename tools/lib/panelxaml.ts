@@ -138,6 +138,7 @@ export function panelXaml(mode: PanelMode = "mouse"): string {
     ...optionButton(i + 12, "CycleSize", "SizeText", "size", 0, mode),
     ...optionButton(i + 12, "ToggleLegend", "LegendText", "legend", 1, mode),
     ...optionButton(i + 12, "ToggleFound", "FoundText", "found", 0, mode, 1),
+    ...optionButton(i + 12, "ToggleFights", "FightsText", "fights", 1, mode, 1),
     `${pad(i + 8)}</Grid>`,
     ...(mode === "pad"
       ? [

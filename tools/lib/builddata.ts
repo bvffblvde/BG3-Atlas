@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { luaString, pointsLua, readMapOrigin, submapsLua } from "./mapdata.ts";
+import { fightsLua, luaString, pointsLua, readMapOrigin, submapsLua } from "./mapdata.ts";
+import type { Fight } from "./fights.ts";
 import { panelOrder } from "./panelxaml.ts";
 import type { Point } from "./points.ts";
 import type { Submap } from "./submaps.ts";
@@ -29,6 +30,8 @@ export function buildData(opts: BuildDataOptions): string[] {
     list.push(p);
     byMap.set(p.map, list);
   }
+  const fightsFile = path.join(path.dirname(opts.pointsFile), "fights.json");
+  const fights = existsSync(fightsFile) ? (JSON.parse(readFileSync(fightsFile, "utf8")) as Fight[]) : [];
   const dir = dataDir(opts.stageDir);
   mkdirSync(dir, { recursive: true });
   const warnings: string[] = [];
@@ -43,6 +46,7 @@ export function buildData(opts: BuildDataOptions): string[] {
     }
     writeFileSync(path.join(dir, `Points_${map}.lua`), pointsLua(list, origin, opts.submaps?.[map] ?? []));
     writeFileSync(path.join(dir, `Submaps_${map}.lua`), submapsLua(opts.submaps?.[map] ?? []));
+    writeFileSync(path.join(dir, `Fights_${map}.lua`), fightsLua(fights.filter((x) => x.map === map), origin, opts.submaps?.[map] ?? []));
     maps.push(`{${luaString(map)},${origin.x},${origin.z}}`);
   }
   writeFileSync(path.join(dir, "Maps.lua"), `return {${maps.join(",")}}\n`);

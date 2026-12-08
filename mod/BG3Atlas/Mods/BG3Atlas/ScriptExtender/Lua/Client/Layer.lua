@@ -46,7 +46,16 @@ local function register()
         LabelSize = { Type = "Single" },
         LootMark = { Type = "Single" },
     })
-    local props = { Search = { Type = "Collection" }, LayerZ = { Type = "Int32" }, GridOpacity = { Type = "Single" }, ShroudOpacity = { Type = "Single" } }
+    Ext.UI.RegisterType("BG3A_Area", {
+        PosX = { Type = "Single" },
+        PosY = { Type = "Single" },
+        Left = { Type = "Single" },
+        Top = { Type = "Single" },
+        Size = { Type = "Single" },
+        Label = { Type = "String" },
+        LabelSize = { Type = "Single" },
+    })
+    local props = { Areas_hostile = { Type = "Collection" }, Areas_other = { Type = "Collection" }, Search = { Type = "Collection" }, LayerZ = { Type = "Int32" }, GridOpacity = { Type = "Single" }, ShroudOpacity = { Type = "Single" } }
     for _, cat in ipairs(Points.Categories) do
         props["Cat_" .. cat] = { Type = "Collection" }
         props["Found_" .. cat] = { Type = "Collection" }
@@ -232,6 +241,36 @@ local function updateView(found)
     end
 end
 
+local function fillAreas(vm)
+    local Fights = BG3Atlas.Fights
+    if not Fights or not currentMap then
+        return
+    end
+    local lang = Settings.Language()
+    local text = BG3Atlas.Locale.Text(lang)
+    local size = Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid))
+    for _, row in ipairs(Fights.ForMap(currentMap)) do
+        local visible = false
+        for _, k in ipairs(BG3Atlas.Submaps.Keys(currentMap, row[10], row[11])) do
+            if k == viewKey then
+                visible = true
+            end
+        end
+        if visible and not Fights.Cleared(row) and insideSubregion({ x = row[2], y = row[3] }) then
+            local a = Ext.UI.Instantiate("BG3A_Area")
+            P.Set(a, "PosX", row[2])
+            P.Set(a, "PosY", row[3])
+            P.Set(a, "Left", row[2] - row[4])
+            P.Set(a, "Top", row[3] - row[4])
+            P.Set(a, "Size", row[4] * 2)
+            P.Set(a, "Label", Fights.Label(row, text, lang))
+            P.Set(a, "LabelSize", size)
+            local coll = vm[row[7] and "Areas_hostile" or "Areas_other"]
+            coll[#coll + 1] = a
+        end
+    end
+end
+
 local function newModel()
     local vm = Ext.UI.Instantiate("BG3A_Layer")
     pointObjects[labelPid] = {}
@@ -254,6 +293,7 @@ local function newModel()
             ::continue::
         end
     end
+    fillAreas(vm)
     syncedVersion = BG3Atlas.Found.Version()
     searchVersion = -1
     return vm, total
@@ -484,6 +524,8 @@ local function updateFilters(entry)
         end
         if kind == "Cat" then
             setVisible(c, Settings.IsEnabled(cat) and Settings.ShowNotFound())
+        elseif kind == "Areas" then
+            setVisible(c, Settings.ShowFights())
         elseif kind == "Found" then
             setVisible(c, Settings.IsEnabled(cat) and Settings.ShowFound())
         end

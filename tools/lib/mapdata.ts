@@ -1,4 +1,5 @@
-import { floorsAt, type Submap } from "./submaps.ts";
+import { assignSubmap, floorsAt, type Submap } from "./submaps.ts";
+import type { Fight } from "./fights.ts";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { levelModules } from "./level.ts";
@@ -59,6 +60,18 @@ export function submapsLua(submaps: Submap[]): string {
   const rows = submaps.map((s) => {
     const fields = [s.building === null ? "nil" : luaString(s.building), String(s.floor), ...s.center, ...s.half, ...s.rot, s.area].map((v) => (typeof v === "number" ? finite(v) : v));
     return `{${fields.join(",")}}`;
+  });
+  return `return {\n${rows.join(",\n")}\n}\n`;
+}
+
+export function fightsLua(fights: Fight[], origin: MapOrigin, submaps: Submap[] = []): string {
+  const rows = fights.map((f) => {
+    const [x, y] = toMapLocal(origin, f.x, f.z);
+    const where = assignSubmap([f.x, f.y, f.z], submaps);
+    const submap = where.submap === null ? "nil" : luaString(where.submap);
+    const floor = where.floor === null ? "nil" : String(where.floor);
+    const members = `{${f.members.map(luaString).join(",")}}`;
+    return `{${luaString(f.id)},${num(x)},${num(y)},${f.radius},${luaString(f.label)},${luaString(f.labelRu)},${f.hostile},${f.level},${f.ambush},${submap},${floor},${members}}`;
   });
   return `return {\n${rows.join(",\n")}\n}\n`;
 }

@@ -56,6 +56,8 @@ describe("panelXaml", () => {
     expect(xaml.indexOf("{Binding CycleSize}")).toBeGreaterThan(xaml.indexOf(`{Binding Label_${ids[ids.length - 1]}}`));
     expect(xaml.indexOf("{Binding ToggleFound}")).toBeGreaterThan(xaml.indexOf(`{Binding Label_${ids[ids.length - 1]}}`));
     expect(xaml.split("{Binding ToggleFound}").length).toBe(2);
+    expect(xaml).toContain("{Binding ToggleFights}");
+    expect(xaml).toContain("{Binding FightsText}");
   });
 
   it("avoids constructs that crashed the game", () => {
@@ -83,6 +85,7 @@ describe("panelXaml pad mode", () => {
     expect(padXaml).toContain("{Binding Sel_size}");
     expect(padXaml).toContain("{Binding Sel_legend}");
     expect(padXaml).toContain("{Binding Sel_found}");
+    expect(padXaml).toContain("{Binding Sel_fights}");
     expect(padXaml).toMatch(/<Viewbox x:Name="BG3A_Panel"[^>]*Visibility="\{Binding IsChecked, ElementName=BG3A_PadBtn/);
   });
 

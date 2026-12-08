@@ -641,3 +641,25 @@ Ext.Events = { SessionLoaded = { Subscribe = function() end } }
     expect(run(["Movers.lua"], expr, stub)).toBe("truefalsefalse 50,60 1,2 mattis,mattis");
   });
 });
+
+describe("Settings fight areas", () => {
+  it("is off by default, toggles, reads and saves", () => {
+    expect(run(["Settings.lua"], '(function() local a = tostring(S.ShowFights()) S.SetShowFights(true) return a .. tostring(S.ShowFights()) end)()')).toBe("falsetrue");
+    const on = 'Ext.Json.Parse = function() return { showFights = true } end\n';
+    expect(run(["Settings.lua"], `(function() ${on} return tostring(S.Parse("x").showFights) end)()`)).toBe("true");
+    expect(run(["Settings.lua"], "tostring(S.Parse(nil).showFights)")).toBe("false");
+    const save = 'local written = nil Ext.IO.SaveFile = function(_, t) written = t end\n';
+    expect(run(["Settings.lua"], `(function() ${save} S.SetShowFights(true) S.Save() return written end)()`)).toContain('"showFights":true');
+  });
+});
+
+describe("Fights.Label", () => {
+  const stub = "BG3Atlas.Points = { Maps = {} }\nExt.Require = function() return {} end\nExt.Timer = { WaitFor = function() end }\nExt.Events = { SessionLoaded = { Subscribe = function() end } }\n";
+  const text = '{ fightLevel = "level", fightAmbush = "ambush" }';
+  const label = (row: string, lang = "en") => run(["Fights.lua"], `BG3Atlas.Fights.Label(${row}, ${text}, "${lang}")`, stub);
+
+  it("adds level and ambush to the member list", () => {
+    expect(label('{ "g", 1, 2, 10, "Gnoll ×3", "Гнолл ×3", true, 5, true, nil, nil, {} }')).toBe("Gnoll ×3 (level 5, ambush)");
+    expect(label('{ "g", 1, 2, 10, "Gnoll ×3", "Гнолл ×3", true, 0, false, nil, nil, {} }', "ru")).toBe("Гнолл ×3");
+  });
+});
