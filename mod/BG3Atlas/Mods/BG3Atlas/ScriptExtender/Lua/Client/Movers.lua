@@ -13,6 +13,38 @@ function Movers.Moved(pt, x, y, min)
     return dx * dx + dy * dy > min * min
 end
 
+local touched = {}
+
+local function remember(pt)
+    if not touched[pt] then
+        touched[pt] = { pt.x, pt.y }
+    end
+end
+
+function Movers.Restore(pt)
+    if pt._restored then
+        return false
+    end
+    pt._restored = true
+    local x, y = BG3Atlas.Moved.Get(pt.id)
+    if not x or (x == pt.x and y == pt.y) then
+        return false
+    end
+    remember(pt)
+    pt.x, pt.y = x, y
+    BG3Atlas.Layer.MovePoint(pt)
+    return true
+end
+
+function Movers.ResetAll()
+    for pt, orig in pairs(touched) do
+        pt.x, pt.y = orig[1], orig[2]
+        pt._restored = nil
+        BG3Atlas.Layer.MovePoint(pt)
+    end
+    touched = {}
+end
+
 local function step()
     if not BG3Atlas.World.Ready() then
         return
@@ -26,12 +58,15 @@ local function step()
     for cat in pairs(Movers.Tracked) do
         for _, pt in ipairs(Points.ByCategory()[cat] or {}) do
             if pt.map == map then
+                Movers.Restore(pt)
                 local ok, entity = pcall(Ext.Entity.Get, pt.id)
                 local pos = ok and entity and P.Pos(entity)
                 if pos then
                     local lx, ly = Points.ToLocal(map, pos[1], pos[3])
                     if lx and Movers.Moved(pt, lx, ly, Movers.MinMove) then
+                        remember(pt)
                         pt.x, pt.y = lx, ly
+                        BG3Atlas.Moved.Set(pt.id, lx, ly)
                         Layer.MovePoint(pt)
                         moved = moved + 1
                     end
@@ -55,6 +90,7 @@ end
 local started = false
 
 Ext.Events.SessionLoaded:Subscribe(function()
+    Movers.ResetAll()
     if not started then
         started = true
         Ext.Timer.WaitFor(Movers.PeriodMs, loop)

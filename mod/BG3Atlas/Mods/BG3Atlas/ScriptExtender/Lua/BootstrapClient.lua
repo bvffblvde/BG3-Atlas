@@ -1,5 +1,6 @@
 Ext.Require("Shared/Probe.lua")
 Ext.Require("Shared/Found.lua")
+Ext.Require("Shared/Moved.lua")
 Ext.Require("Client/Probe.lua")
 Ext.Require("Client/World.lua")
 Ext.Require("Client/Locale.lua")

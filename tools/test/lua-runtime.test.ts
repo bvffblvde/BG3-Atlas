@@ -597,3 +597,47 @@ describe("Guard.Due", () => {
     expect(run(["Guard.lua"], expr)).toBe("true,false,true,false");
   });
 });
+
+describe("Moved", () => {
+  const stub = `
+local saved = {}
+local sent = {}
+local listeners = {}
+local side = "client"
+BG3Atlas.Probe = { Log = function() end }
+Ext.Vars = { RegisterModVariable = function() end, GetModVariables = function() return saved end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+Ext.IsClient = function() return side == "client" end
+Ext.IsServer = function() return side == "server" end
+Ext.ClientNet = { PostMessageToServer = function(ch, payload) sent[#sent + 1] = payload end }
+Ext.RegisterNetListener = function(ch, fn) listeners[ch] = fn end
+`;
+  const m = (body: string, pre = "") => run(["../Shared/Moved.lua"], `(function() local M = BG3Atlas.Moved ${body} end)()`, stub + pre);
+
+  it("remembers a position on the client and sends it to the server rounded", () => {
+    expect(m('M.Set("npc", 12.345, -6.789) local x, y = M.Get("npc") return x .. "," .. y .. " " .. table.concat(sent, " ")')).toBe("12.3,-6.8 npc|12.3|-6.8");
+  });
+
+  it("stores client messages in the saved variable on the server and ignores junk", () => {
+    expect(m('listeners.BG3Atlas_Moved("BG3Atlas_Moved", "npc|1.5|2") listeners.BG3Atlas_Moved("BG3Atlas_Moved", "bad") return saved.Moved.npc', 'side = "server"')).toBe("1.5|2");
+  });
+
+  it("reads positions saved earlier", () => {
+    expect(m('local x, y = M.Get("npc") return tostring(x) .. "," .. tostring(y) .. " " .. tostring(M.Get("other"))', 'saved.Moved = { npc = "3|4" }')).toBe("3,4 nil");
+  });
+});
+
+describe("Movers restore", () => {
+  const stub = `
+BG3Atlas.World = { Ready = function() return false end }
+BG3Atlas.Moved = { Get = function(id) if id == "mattis" then return 50, 60 end end }
+local moved = {}
+BG3Atlas.Layer = { MovePoint = function(pt) moved[#moved + 1] = pt.id end }
+Ext.Timer = { WaitFor = function() end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+`;
+  it("puts a point on its saved spot once and back on its spawn spot after a reset", () => {
+    const expr = '(function() local M = BG3Atlas.Movers local pt = { id = "mattis", x = 1, y = 2 } local other = { id = "x", x = 5, y = 5 } local a = M.Restore(pt) local b = M.Restore(pt) local c = M.Restore(other) local where = pt.x .. "," .. pt.y M.ResetAll() return tostring(a) .. tostring(b) .. tostring(c) .. " " .. where .. " " .. pt.x .. "," .. pt.y .. " " .. table.concat(moved, ",") end)()';
+    expect(run(["Movers.lua"], expr, stub)).toBe("truefalsefalse 50,60 1,2 mattis,mattis");
+  });
+});
