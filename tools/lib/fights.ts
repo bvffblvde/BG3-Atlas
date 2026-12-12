@@ -25,12 +25,13 @@ export interface Fight {
   level: number;
   ambush: boolean;
   members: string[];
+  more: number;
 }
 
 export const linkDistance = 30;
 export const minRadius = 10;
 export const radiusPadding = 6;
-export const labelNames = 3;
+export const labelNames = 5;
 
 function cluster(members: FightMember[]): FightMember[][] {
   const left = [...members];
@@ -49,7 +50,7 @@ function cluster(members: FightMember[]): FightMember[][] {
   return out;
 }
 
-function label(members: FightMember[], key: "name" | "nameRu"): string {
+function kinds(members: FightMember[], key: "name" | "nameRu"): string[] {
   const counts = new Map<string, { n: number; boss: boolean }>();
   for (const mem of members) {
     const c = counts.get(mem[key]) ?? { n: 0, boss: false };
@@ -59,9 +60,7 @@ function label(members: FightMember[], key: "name" | "nameRu"): string {
   }
   return [...counts]
     .sort((a, b) => Number(b[1].boss) - Number(a[1].boss) || b[1].n - a[1].n || a[0].localeCompare(b[0]))
-    .slice(0, labelNames)
-    .map(([name, c]) => (c.n > 1 ? `${name} ×${c.n}` : name))
-    .join(", ");
+    .map(([name, c]) => (c.n > 1 ? `${name} ×${c.n}` : name));
 }
 
 const round = (v: number) => Math.round(v * 100) / 100;
@@ -88,12 +87,13 @@ export function buildFights(map: string, members: FightMember[]): Fight[] {
         y: round(y),
         z: round(z),
         radius: n === 1 ? minRadius : round(Math.max(minRadius, spread + radiusPadding)),
-        label: label(part, "name"),
-        labelRu: label(part, "nameRu"),
+        label: kinds(part, "name").slice(0, labelNames).join("\n"),
+        labelRu: kinds(part, "nameRu").slice(0, labelNames).join("\n"),
         hostile: part.some((p) => p.hostile),
         level: Math.max(0, ...part.map((p) => p.level)),
         ambush: part.some((p) => p.ambush),
         members: part.map((p) => p.id),
+        more: Math.max(0, kinds(part, "name").length - labelNames),
       });
     });
   }

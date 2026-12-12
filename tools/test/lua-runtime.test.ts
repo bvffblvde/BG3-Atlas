@@ -655,11 +655,11 @@ describe("Settings fight areas", () => {
 
 describe("Fights.Label", () => {
   const stub = "BG3Atlas.Points = { Maps = {} }\nExt.Require = function() return {} end\nExt.Timer = { WaitFor = function() end }\nExt.Events = { SessionLoaded = { Subscribe = function() end } }\n";
-  const text = '{ fightLevel = "level", fightAmbush = "ambush" }';
+  const text = '{ fightTitle = "Fight", fightLevel = "level", fightAmbush = "ambush", fightMore = "and %d more" }';
   const label = (row: string, lang = "en") => run(["Fights.lua"], `BG3Atlas.Fights.Label(${row}, ${text}, "${lang}")`, stub);
 
-  it("adds level and ambush to the member list", () => {
-    expect(label('{ "g", 1, 2, 10, "Gnoll ×3", "Гнолл ×3", true, 5, true, nil, nil, {} }')).toBe("Gnoll ×3 (level 5, ambush)");
-    expect(label('{ "g", 1, 2, 10, "Gnoll ×3", "Гнолл ×3", true, 0, false, nil, nil, {} }', "ru")).toBe("Гнолл ×3");
+  it("puts a title with level and ambush on the first line and one kind per line below", () => {
+    expect(label('{ "g", 1, 2, 10, "Gnoll ×3\\nHyena ×2", "Гнолл ×3\\nГиена ×2", true, 5, true, nil, nil, {}, 0 }')).toBe("Fight (level 5, ambush)\nGnoll ×3\nHyena ×2");
+    expect(label('{ "g", 1, 2, 10, "Gnoll ×3", "Гнолл ×3", true, 0, false, nil, nil, {}, 2 }', "ru")).toBe("Fight\nГнолл ×3\nand 2 more");
   });
 });

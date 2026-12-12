@@ -71,7 +71,7 @@ export function fightsLua(fights: Fight[], origin: MapOrigin, submaps: Submap[] 
     const submap = where.submap === null ? "nil" : luaString(where.submap);
     const floor = where.floor === null ? "nil" : String(where.floor);
     const members = `{${f.members.map(luaString).join(",")}}`;
-    return `{${luaString(f.id)},${num(x)},${num(y)},${f.radius},${luaString(f.label)},${luaString(f.labelRu)},${f.hostile},${f.level},${f.ambush},${submap},${floor},${members}}`;
+    return `{${luaString(f.id)},${num(x)},${num(y)},${f.radius},${luaString(f.label)},${luaString(f.labelRu)},${f.hostile},${f.level},${f.ambush},${submap},${floor},${members},${f.more ?? 0}}`;
   });
   return `return {\n${rows.join(",\n")}\n}\n`;
 }

@@ -20,7 +20,8 @@ function Fights.Key(row)
 end
 
 function Fights.Label(row, text, lang)
-    local label = lang == "ru" and row[6] or row[5]
+    local list = lang == "ru" and row[6] or row[5]
+    local label = text.fightTitle
     local notes = {}
     if row[8] and row[8] > 0 then
         notes[#notes + 1] = text.fightLevel .. " " .. row[8]
@@ -30,6 +31,10 @@ function Fights.Label(row, text, lang)
     end
     if #notes > 0 then
         label = label .. " (" .. table.concat(notes, ", ") .. ")"
+    end
+    label = label .. "\n" .. list
+    if row[13] and row[13] > 0 then
+        label = label .. "\n" .. string.format(text.fightMore, row[13])
     end
     return label
 end

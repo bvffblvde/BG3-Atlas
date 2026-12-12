@@ -11,16 +11,19 @@ describe("buildFights", () => {
     expect(f.x).toBe(5);
     expect(f.z).toBeCloseTo(3.33, 1);
     expect(f.radius).toBeGreaterThanOrEqual(12);
-    expect(f.label).toBe("Goblin ×2, Bugbear");
-    expect(f.labelRu).toBe("Гоблин ×2, Багбир");
+    expect(f.label).toBe("Goblin ×2\nBugbear");
+    expect(f.labelRu).toBe("Гоблин ×2\nБагбир");
+    expect(f.more).toBe(0);
     expect(f.level).toBe(3);
     expect(f.members.sort()).toEqual(["a", "b", "c"]);
   });
 
-  it("puts the boss first and keeps at most three names", () => {
-    const [f] = buildFights("WLD", [m({ id: "1" }), m({ id: "2", name: "Wolf" }), m({ id: "3", name: "Rat" }), m({ id: "4", name: "Bat" }), m({ id: "5", name: "Dror", boss: true })]);
-    expect(f.label.split(", ")[0]).toBe("Dror");
-    expect(f.label.split(", ")).toHaveLength(3);
+  it("puts the boss first, one kind per line, at most five, counting the rest", () => {
+    const names = ["Wolf", "Rat", "Bat", "Imp", "Owl", "Bear"];
+    const [f] = buildFights("WLD", [m({ id: "0", name: "Dror", boss: true }), ...names.map((n, i) => m({ id: String(i + 1), name: n }))]);
+    expect(f.label.split("\n")[0]).toBe("Dror");
+    expect(f.label.split("\n")).toHaveLength(5);
+    expect(f.more).toBe(2);
   });
 
   it("splits a group whose members stand far apart into several areas", () => {
