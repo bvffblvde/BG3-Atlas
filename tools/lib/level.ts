@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { attr, child, findAll, readLsxFile, type LsxNode } from "./lsx.ts";
-import { isSubLevelOf, type MapGroup } from "./maps.ts";
+import { isSubLevelOf, mapGroups, sharedForeignLevels, type MapGroup } from "./maps.ts";
 import { findSubLevels, readPlacement } from "./sublevels.ts";
 import { subLevelIndex, nodeAttrs, nodeTags, treasureTables, type TemplateIndex } from "./templates.ts";
 import { composePlacement, identity, toWorld, type Placement, type Vec3 } from "./transform.ts";
@@ -76,20 +76,34 @@ export interface PlacedLevel {
   placement: Placement;
 }
 
-export function groupLevels(lsxRoot: string, templates: TemplateIndex, group: MapGroup): PlacedLevel[] {
+function placedLevels(lsxRoot: string, templates: TemplateIndex, group: MapGroup, skip: Set<string>): PlacedLevel[] {
   const subLevels = subLevelIndex(templates);
   const result: PlacedLevel[] = [{ level: group.main, placement: identity }];
   const seen = new Set([group.main]);
   for (let i = 0; i < result.length; i++) {
     const parent = result[i];
     const lts = levelFiles(lsxRoot, parent.level, "LevelTemplates").flat();
-    for (const ref of findSubLevels(lts, subLevels, (l) => isSubLevelOf(group, l))) {
+    for (const ref of findSubLevels(lts, subLevels, (l) => isSubLevelOf(group, l) && !skip.has(l))) {
       if (seen.has(ref.level)) continue;
       seen.add(ref.level);
       result.push({ level: ref.level, placement: composePlacement(parent.placement, ref.placement) });
     }
   }
   return result;
+}
+
+const sharedCache = new Map<string, Set<string>>();
+
+export function groupLevels(lsxRoot: string, templates: TemplateIndex, group: MapGroup): PlacedLevel[] {
+  let shared = sharedCache.get(lsxRoot);
+  if (!shared) {
+    const byMap: Record<string, string[]> = {};
+    for (const g of mapGroups) byMap[g.main] = placedLevels(lsxRoot, templates, g, new Set()).map((l) => l.level);
+    shared = sharedForeignLevels(byMap);
+    sharedCache.set(lsxRoot, shared);
+  }
+  const own = new Set([...shared].filter((l) => !l.startsWith(`${group.prefix}_`)));
+  return placedLevels(lsxRoot, templates, group, own);
 }
 
 export function readGroup(lsxRoot: string, templates: TemplateIndex, group: MapGroup): RawObject[] {

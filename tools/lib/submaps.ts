@@ -41,11 +41,25 @@ function triggerBoxes(lsxRoot: string, levels: PlacedLevel[]): Map<string, Box> 
       if (!existsSync(file)) continue;
       for (const go of findAll(readLsxFile(file), "GameObjects")) {
         const id = attr(go, "MapKey");
-        const extents = attr(go, "Extents");
-        if (!id || !extents || out.has(id)) continue;
+        if (!id || out.has(id)) continue;
         const p = composePlacement(placement, readPlacement(go));
-        const e = parseVec3(extents);
-        out.set(id, { center: p.pos, half: [e[0] * p.scale, e[1] * p.scale, e[2] * p.scale], rot: p.rot });
+        const extents = attr(go, "Extents");
+        if (extents) {
+          const e = parseVec3(extents);
+          out.set(id, { center: p.pos, half: [e[0] * p.scale, e[1] * p.scale, e[2] * p.scale], rot: p.rot });
+          continue;
+        }
+        const height = Number(attr(go, "Height"));
+        const corners = findAll(go.children ?? [], "Points")
+          .map((n) => (attr(n, "Object") ?? "").split(/\s+/).map(Number))
+          .filter((v) => v.length === 2 && v.every(Number.isFinite))
+          .map(([x, z]) => toWorld(p, [x, 0, z]));
+        if (corners.length < 3 || !(height > 0)) continue;
+        const xs = corners.map((c) => c[0]);
+        const zs = corners.map((c) => c[2]);
+        const [minX, maxX, minZ, maxZ] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+        const h = (height * p.scale) / 2;
+        out.set(id, { center: [(minX + maxX) / 2, p.pos[1] + h, (minZ + maxZ) / 2], half: [(maxX - minX) / 2, h, (maxZ - minZ) / 2], rot: [0, 0, 0, 1] });
       }
     }
   }

@@ -59,6 +59,20 @@ describe("loadSubmaps", () => {
   put(root, "Mods/GustavDev/Levels/WLD_Main_A/WorldMap/u3.lsx", meta("u3", "Underdark", 3, -37.6, -283.7, 43.6, 42));
   put(root, "Mods/GustavDev/Levels/WLD_Main_A/WorldMap/fallback.lsx", meta("nf", "", 0, 10, 20, 100, 60));
   put(root, "Mods/GustavDev/Levels/WLD_Main_A/WorldMap/MiniMap.lsx", meta("00000000-0000-0000-0000-000000000000", "", 0, 0, 0, 1675, 1675));
+  put(root, "Mods/GustavDev/Levels/WLD_Main_A/WorldMap/sh2.lsx", meta("sh2", "Shar", 2, 0, 0, 10, 10));
+  put(
+    root,
+    "Mods/GustavDev/Levels/WLD_Main_A/Triggers/_merged.lsx",
+    `<save><region id="Templates"><node id="Templates"><children><node id="GameObjects">
+<attribute id="Height" type="float" value="30" /><attribute id="MapKey" type="FixedString" value="sh2" />
+<children>
+<node id="Points"><attribute id="Object" type="fvec2" value="-10 -4" /></node>
+<node id="Points"><attribute id="Object" type="fvec2" value="6 -4" /></node>
+<node id="Points"><attribute id="Object" type="fvec2" value="6 8" /></node>
+<node id="Transform"><attribute id="Position" type="fvec3" value="100 -40 200" /><attribute id="RotationQuat" type="fvec4" value="0 0 0 1" /><attribute id="Scale" type="float" value="1" /></node>
+</children>
+</node></children></node></region></save>`,
+  );
   put(
     root,
     "Mods/Gustav/Levels/WLD_Under_C/Triggers/_merged.lsx",
@@ -87,6 +101,16 @@ describe("loadSubmaps", () => {
     expect(f.half[2]).toBe(30);
     expect(f.half[1]).toBe(Infinity);
     expect(f.building).toBe(null);
+  });
+
+  it("turns a polygon trigger into a box around its points with the trigger height above its base", () => {
+    const s = subs.find((x) => x.trigger === "sh2")!;
+    expect(s.center[0]).toBeCloseTo(98, 3);
+    expect(s.center[2]).toBeCloseTo(202, 3);
+    expect(s.half[0]).toBeCloseTo(8, 3);
+    expect(s.half[2]).toBeCloseTo(6, 3);
+    expect(s.center[1]).toBeCloseTo(-25, 3);
+    expect(s.half[1]).toBeCloseTo(15, 3);
   });
 
   it("skips the whole-level minimap entry", () => {
