@@ -10,6 +10,7 @@ import { readLsxFile } from "./lib/lsx.ts";
 import { loadSubmaps } from "./lib/submaps.ts";
 import { TemplateIndex } from "./lib/templates.ts";
 import { panelStateMachine, panelWidget } from "./lib/panelxaml.ts";
+import { iconTextures, metadataLsx } from "./lib/icontexture.ts";
 import { ensureUnpacked, patchTheme, worldMapThemes } from "./lib/themes.ts";
 
 const source = path.join(repoRoot, "mod", "BG3Atlas");
@@ -35,6 +36,7 @@ for (const group of mapGroups) {
 for (const w of buildData({ pointsFile: path.join(repoRoot, "data", "points.json"), lsxRoot, stageDir: stage, submaps })) console.log(w);
 console.log("generated point data");
 
+const gui = path.join(stage, "Mods", "BG3Atlas", "GUI");
 const withTheme = !process.argv.includes("--no-theme");
 for (const theme of withTheme ? worldMapThemes : []) {
   const target = path.join(stage, ...theme.file.split("/"));
@@ -45,7 +47,6 @@ for (const theme of withTheme ? worldMapThemes : []) {
 }
 
 if (!process.argv.includes("--no-panel")) {
-  const gui = path.join(stage, "Mods", "BG3Atlas", "GUI");
   mkdirSync(path.join(gui, "Pages"), { recursive: true });
   mkdirSync(path.join(gui, "StateMachines"), { recursive: true });
   writeFileSync(path.join(gui, "Pages", "BG3A_Panel.xaml"), panelWidget("mouse"));
@@ -54,6 +55,14 @@ if (!process.argv.includes("--no-panel")) {
   writeFileSync(path.join(gui, "StateMachines", "Controller.xaml"), panelStateMachine("pad"));
   console.log("generated panel widgets");
 }
+
+const textures = iconTextures();
+mkdirSync(path.join(gui, "Assets", "BG3Atlas"), { recursive: true });
+for (const t of textures) writeFileSync(path.join(gui, "Assets", "BG3Atlas", `${t.name}.DDS`), t.dds);
+const metadata = path.join(repoRoot, "work", "build", "metadata.lsx");
+writeFileSync(metadata, metadataLsx(textures));
+divine(["-a", "convert-resource", "-s", metadata, "-d", path.join(gui, "metadata.lsf"), "-i", "lsx", "-o", "lsf"]);
+console.log(`generated ${textures.length} icon textures`);
 
 mkdirSync(outDir, { recursive: true });
 rmSync(pak, { force: true });

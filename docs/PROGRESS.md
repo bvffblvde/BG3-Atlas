@@ -308,7 +308,8 @@ To build:
 - Panel flash on opening the map: the Viewbox had no width until the first update. `PanelWidth` now falls back to 0.
 - Clear style with "Explored only" let icons show through the 80% fog. Fog stays solid there and a copy of the map at 20% (`BG3A_ClearMap`) lies over it, on surface views only; inside sub maps the fog is solid in that mode.
 - Mouse panel has a hint line about F.
-- Open: map disappears and flickers at maximum zoom out with every category on. Guess: too many vector icons at once ("All" also turns on barrels and remains, 2188 surface icons in Act 1 against 1162 by default). Not reproduced yet.
+- Map breaks at maximum zoom out with every category on. The reporter's screenshot (2560x1440, Act 1, barrels and remains on) shows large stretched triangles over the map, which is what overflowing UI vertex buffers look like, and it stops without barrels and remains. Each icon was an ellipse with a stroke, a stroked path and a dot. Points are now drawn as textures (`tools/lib/icontexture.ts`: 128 px DXT5 with 8 mips, registered in `Mods/BG3Atlas/GUI/metadata.lsf`), one quad per icon. The cause is a guess from the picture, the fix is unverified in game.
+- Commander Zhalk reported as early access data: he is current. `TUT_Helm` brings him on stage when the player enters the helm, and `GLO_Achievements_Gustav` unlocks an achievement for killing him. The icon stays.
 - Companions (maintainer): Jaheira and Minthara are boss points, and live positions moved their icon after the party once recruited. `Movers.CheckAlly` remembers any tracked character seen with `PartyMember` (`ally:<id>` in the found variable, so it stays in the save); the layer hides it for good, a downed companion is not a defeated boss, and fight areas ignore it. Unverified in game.
 - `tools/test/build-data.test.ts` did not load from 2c73825 to 606a773 (broken string), CI was red for those commits. Check the "Test Files" line, not only the test count.
 

@@ -13,6 +13,10 @@ export function iconCanvas(id: CategoryId, indent: number): string {
   ].join("\n");
 }
 
+export function iconSource(name: string): string {
+  return `pack://application:,,,/Core;component/Assets/BG3Atlas/${name}.png`;
+}
+
 function pointsControl(id: CategoryId, kind: "Cat" | "Found"): string {
   const scale = "{Binding MinWidth, RelativeSource={RelativeSource AncestorType=ls:LSWorldMap}}";
   const dim = kind === "Found" ? ' Opacity="0.45"' : "";
@@ -33,8 +37,8 @@ function pointsControl(id: CategoryId, kind: "Cat" | "Found"): string {
     `${pad(56)}<TranslateTransform X="{Binding PosX}" Y="{Binding PosY}"/>`,
     `${pad(52)}</TransformGroup>`,
     `${pad(48)}</Canvas.RenderTransform>`,
-    `${pad(48)}<Canvas Width="24" Height="24" Background="#01000000">`,
-    `${pad(52)}<Canvas.ToolTip>`,
+    `${pad(48)}<Image Width="24" Height="24" Source="${iconSource(id)}" noesis:Element.PPAAMode="Disabled">`,
+    `${pad(52)}<Image.ToolTip>`,
     `${pad(56)}<ToolTip Placement="Right" HorizontalOffset="6">`,
     `${pad(60)}<ToolTip.Template>`,
     `${pad(64)}<ControlTemplate TargetType="ToolTip">`,
@@ -44,10 +48,9 @@ function pointsControl(id: CategoryId, kind: "Cat" | "Found"): string {
     `${pad(64)}</ControlTemplate>`,
     `${pad(60)}</ToolTip.Template>`,
     `${pad(56)}</ToolTip>`,
-    `${pad(52)}</Canvas.ToolTip>`,
-    iconCanvas(id, 52),
-    `${pad(52)}<Ellipse Canvas.Left="16.5" Canvas.Top="0.5" Width="7" Height="7" Fill="#FFF5CD3C" Stroke="#FF1A1208" StrokeThickness="1" Opacity="{Binding LootMark}" IsHitTestVisible="False"/>`,
-    `${pad(48)}</Canvas>`,
+    `${pad(52)}</Image.ToolTip>`,
+    `${pad(48)}</Image>`,
+    `${pad(48)}<Image Canvas.Left="16.5" Canvas.Top="0.5" Width="7" Height="7" Source="${iconSource("loot_dot")}" noesis:Element.PPAAMode="Disabled" Opacity="{Binding LootMark}" IsHitTestVisible="False"/>`,
     `${pad(44)}</Canvas>`,
     `${pad(40)}</DataTemplate>`,
     `${pad(36)}</ItemsControl.ItemTemplate>`,
