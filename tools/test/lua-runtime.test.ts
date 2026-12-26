@@ -41,6 +41,21 @@ describe("Search.Fold", () => {
 
 const localeFiles = ["Locale.lua", "Locale/en.lua", "Locale/ru.lua", "Locale/pt-BR.lua"];
 
+describe("Fog button", () => {
+  it("names the current state like the other buttons in every language", () => {
+    for (const lang of ["en", "ru", "pt-BR"]) {
+      const text = (key: string) => run(localeFiles, `BG3Atlas.Locale.Text("${lang}").${key}`);
+      const [explored, everywhere] = [text("fogOn"), text("fogOff")];
+      expect(explored).toContain(": ");
+      expect(everywhere).toContain(": ");
+      expect(explored.split(": ")[0]).toBe(everywhere.split(": ")[0]);
+      expect(explored).not.toBe(everywhere);
+    }
+    expect(run(localeFiles, 'BG3Atlas.Locale.Text("en").fogOn')).toBe("Icons: explored only");
+    expect(run(localeFiles, 'BG3Atlas.Locale.Text("en").fogOff')).toBe("Icons: everywhere");
+  });
+});
+
 describe("Locale", () => {
   it("detects the game language from the probe string", () => {
     expect(run(localeFiles, 'BG3Atlas.Locale.Detect("Рунные круги")')).toBe("ru");
@@ -616,6 +631,20 @@ describe("Guard.Due", () => {
   it("lets a pending rebuild through at most once per interval", () => {
     const expr = '(function() local G = BG3Atlas.Guard local st = {} local out = {} G.Request(st) out[1] = G.Due(st, 0, 1000) G.Request(st) out[2] = G.Due(st, 500, 1000) out[3] = G.Due(st, 1000, 1000) out[4] = G.Due(st, 3000, 1000) return table.concat({ tostring(out[1]), tostring(out[2]), tostring(out[3]), tostring(out[4]) }, ",") end)()';
     expect(run(["Guard.lua"], expr)).toBe("true,false,true,false");
+  });
+});
+
+describe("Guard.Hold", () => {
+  it("ignores a short loss of the district and accepts a lasting one", () => {
+    const expr = '(function() local G = BG3Atlas.Guard local st = {} local out = {} local function t(lost, now) out[#out + 1] = tostring(G.Hold(st, lost, now, 1500)) end t(true, 0) t(true, 400) t(false, 800) t(true, 5000) t(true, 6499) t(true, 6500) return table.concat(out, ",") end)()';
+    expect(run(["Guard.lua"], expr)).toBe("true,true,false,true,true,false");
+  });
+});
+
+describe("Guard.Missing", () => {
+  it("lists enabled categories that have no icons built yet", () => {
+    const expr = '(function() local G = BG3Atlas.Guard local on = { chest = true, trap = true } return table.concat(G.Missing({ "chest", "container", "trap" }, function(c) return on[c] == true end, { chest = true }), ",") end)()';
+    expect(run(["Guard.lua"], expr)).toBe("trap");
   });
 });
 

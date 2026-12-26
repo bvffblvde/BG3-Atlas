@@ -311,3 +311,11 @@ To build:
 - Open: map disappears and flickers at maximum zoom out with every category on. Guess: too many vector icons at once ("All" also turns on barrels and remains, 2188 surface icons in Act 1 against 1162 by default). Not reproduced yet.
 - Companions (maintainer): Jaheira and Minthara are boss points, and live positions moved their icon after the party once recruited. `Movers.CheckAlly` remembers any tracked character seen with `PartyMember` (`ally:<id>` in the found variable, so it stays in the save); the layer hides it for good, a downed companion is not a defeated boss, and fight areas ignore it. Unverified in game.
 - `tools/test/build-data.test.ts` did not load from 2c73825 to 606a773 (broken string), CI was red for those commits. Check the "Test Files" line, not only the test count.
+
+## First test of the 1.3.0 build (2026-12-26, split screen, Lower City)
+
+- The fog button showed the action while every other button shows the state, so both the maintainer and the test list read it backwards. It now reads "Icons: explored only" or "Icons: everywhere". README is fine, the Nexus texts still say "Show everywhere" and change with the 1.3.0 release.
+- Open: clear style with "Explored only" hides the icons, but the terrain copy (`BG3A_ClearMap`, 20%) is not drawn, the fog is plain black. The view key and the opacity value were right in that session. Guess (unverified): `VirtualTextureBrushShader` does not draw when the element is translucent.
+- Rebuild hitches: when the player crosses from one district (map subregion) to another, the game reports no district for a moment. The layer built the whole level (2516 icons, 56 ms) and tore it down on the next tick (25 icons, 287 ms). A lost district now counts only after 1.5 s (`Guard.Hold`).
+- The layer builds icons only for enabled categories, others are added when switched on (`Guard.Missing`, `fillCategories`). New bodies do not cause a rebuild while their category is off.
+- All of this is unverified in game.

@@ -67,6 +67,15 @@ describe("mod Lua files", () => {
     expect(boot.indexOf("Client/Movers.lua")).toBeGreaterThan(boot.indexOf("Client/Layer.lua"));
   });
 
+  it("layer builds icons only for enabled categories and rides out a short loss of the district", () => {
+    const src = readFileSync(path.join(luaRoot, "Client", "Layer.lua"), "utf8");
+    expect(src.match(/Guard\.Missing\(Points\.Categories, Settings\.IsEnabled, built\)/g)?.length).toBe(1);
+    expect(src).toMatch(/built = st\.built or \{\}/);
+    expect(src).toMatch(/built = built,/);
+    expect(src).toMatch(/if changed and not \(hold and not rebuild\) then/);
+    expect(readFileSync(path.join(luaRoot, "Client", "Corpses.lua"), "utf8")).toMatch(/if stale and BG3Atlas\.Settings\.IsEnabled\(Corpses\.Category\) then/);
+  });
+
   it("layer hides the vanilla legend only on the journal map pages", () => {
     const src = readFileSync(path.join(luaRoot, "Client", "Layer.lua"), "utf8");
     expect(src).toContain('Layer.LegendWidgets = { JournalMap = true, JournalMap_c = true }');

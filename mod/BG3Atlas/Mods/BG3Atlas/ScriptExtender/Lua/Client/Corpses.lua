@@ -1,4 +1,5 @@
 local P = BG3Atlas.Probe
+local stale = false
 local Points = BG3Atlas.Points
 
 local Corpses = {}
@@ -73,8 +74,12 @@ local function step()
             end
         end
     end
-    if added > 0 then
+    stale = stale or added > 0
+    if stale and BG3Atlas.Settings.IsEnabled(Corpses.Category) then
+        stale = false
         Layer.RequestRebuild()
+    end
+    if added > 0 then
         if BG3Atlas.Panel then
             BG3Atlas.Panel.MarkDirty()
         end

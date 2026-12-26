@@ -111,6 +111,8 @@ local rebuild = false
 local rebuildGen = 0
 local seenGen = -1
 local viewList = {}
+local built = {}
+local districtHolds = {}
 local loopGen = 0
 
 local viewCounts = nil
@@ -271,28 +273,34 @@ local function fillAreas(vm)
     end
 end
 
+local function fillCategories(vm)
+    local total = 0
+    local byCategory = Points.ByCategory()
+    for _, cat in ipairs(BG3Atlas.Guard.Missing(Points.Categories, Settings.IsEnabled, built)) do
+        built[cat] = true
+        local active = vm["Cat_" .. cat]
+        local done = vm["Found_" .. cat]
+        for _, pt in ipairs(byCategory[cat] or {}) do
+            if inView(pt) then
+                local isFound = BG3Atlas.Found.IsFound(pt.id)
+                local coll = isFound and done or active
+                coll[#coll + 1] = newPoint(pt, isFound)
+                placed[pt.id] = isFound
+                viewList[#viewList + 1] = { pt = pt, cat = cat }
+                total = total + 1
+            end
+        end
+    end
+    return total
+end
+
 local function newModel()
     local vm = Ext.UI.Instantiate("BG3A_Layer")
     pointObjects[labelPid] = {}
-    local total = 0
     placed = {}
     viewList = {}
-    for cat, list in pairs(Points.ByCategory()) do
-        local active = vm["Cat_" .. cat]
-        local done = vm["Found_" .. cat]
-        for _, pt in ipairs(list) do
-            if not inView(pt) then
-                goto continue
-            end
-            local isFound = BG3Atlas.Found.IsFound(pt.id)
-            local coll = isFound and done or active
-            coll[#coll + 1] = newPoint(pt, isFound)
-            placed[pt.id] = isFound
-            viewList[#viewList + 1] = { pt = pt, cat = cat }
-            total = total + 1
-            ::continue::
-        end
-    end
+    built = {}
+    local total = fillCategories(vm)
     fillAreas(vm)
     syncedVersion = BG3Atlas.Found.Version()
     searchVersion = -1
@@ -542,6 +550,7 @@ local padSeenBy = {}
 local fogToggleQueued = {}
 local gridToggleQueued = {}
 Layer.GridOpacity = 0.2
+Layer.DistrictHoldMs = 1500
 
 Layer.HoverMs = 1000
 
@@ -729,7 +738,9 @@ local function updateSubregion(found)
             if next and subregion then
                 changed = math.abs(next.x - subregion.x) > 1 or math.abs(next.y - subregion.y) > 1 or math.abs(next.r2 - subregion.r2) > 4
             end
-            if changed then
+            districtHolds[labelPid] = districtHolds[labelPid] or {}
+            local hold = BG3Atlas.Guard.Hold(districtHolds[labelPid], next == nil and subregion ~= nil, Ext.Timer.MonotonicTime(), Layer.DistrictHoldMs)
+            if changed and not (hold and not rebuild) then
                 subregion = next
                 rebuild = true
                 P.Log("subregion " .. (next and string.format("%.1f %.1f r=%.1f", cx, cz, radius) or "none"))
@@ -764,6 +775,7 @@ local function loadState(pid)
     rebuild = st.rebuild or false
     seenGen = st.seenGen or -1
     viewList = st.viewList or {}
+    built = st.built or {}
     subregion = st.subregion
     revealed = st.revealed
     revealedSig = st.revealedSig
@@ -781,6 +793,7 @@ local function saveState(pid)
         rebuild = rebuild,
         seenGen = seenGen,
         viewList = viewList,
+        built = built,
         subregion = subregion,
         revealed = revealed,
         revealedSig = revealedSig,
@@ -866,6 +879,10 @@ function updatePlayer(found)
     end
     if shared then
         syncFound(shared)
+        local added = fillCategories(shared)
+        if added > 0 then
+            P.Log("layer points added: " .. added)
+        end
         syncSearch(shared)
     end
     for _, entry in ipairs(found) do

@@ -16,6 +16,25 @@ function Guard.Settled(state, names, now, ms)
     return not state.since or now - state.since >= ms
 end
 
+function Guard.Hold(state, lost, now, ms)
+    if not lost then
+        state.lost = nil
+        return false
+    end
+    state.lost = state.lost or now
+    return now - state.lost < ms
+end
+
+function Guard.Missing(categories, enabled, built)
+    local out = {}
+    for _, cat in ipairs(categories) do
+        if enabled(cat) and not built[cat] then
+            out[#out + 1] = cat
+        end
+    end
+    return out
+end
+
 function Guard.Request(state)
     state.pending = true
 end
