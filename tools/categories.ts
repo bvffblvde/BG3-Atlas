@@ -74,7 +74,10 @@ function isCharacter(i: CategoryInput): boolean {
   return i.kind === "character";
 }
 
-const hiddenRe = /Hidden|Secret|Buried|(?<!Gold_)Stash/;
+const buriedRe = /Burr?ied(Mound|Chest|Stash)/;
+const hiddenBoxRe = /Hidden|(?<!Gold_)Stash/;
+const hiddenSwitchRe = /Hidden|Secret/;
+const mechanismRe = /(^|_)(PUZ|DOOR)_|Door|Lever|Button|Switch|Wall|Hatch|Entrance_/;
 const trapRe = /Trap/i;
 const smokepowderRe = /SmokepowderTrap/i;
 const keyRe = /(^|_)Key(_|$)|Key$/;
@@ -111,7 +114,9 @@ function isTrapped(i: CategoryInput): boolean {
 }
 
 function isHidden(i: CategoryInput): boolean {
-  return isTrue(i.attrs.SecretDoor) || anyName(i, hiddenRe);
+  if (isTrue(i.attrs.SecretDoor) || anyName(i, buriedRe)) return true;
+  if (isContainer(i)) return anyName(i, hiddenBoxRe);
+  return anyName(i, hiddenSwitchRe) && anyName(i, mechanismRe) && !isTrue(i.attrs.IsKey);
 }
 
 function isRareGear(i: CategoryInput, type: string): boolean {

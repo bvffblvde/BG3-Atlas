@@ -80,6 +80,7 @@ local function register()
         HideAll = { Type = "Command" },
         ToggleFound = { Type = "Command" },
         PadHint = { Type = "String" },
+        MouseHint = { Type = "String" },
         PadPrev = { Type = "Command" },
         PadNext = { Type = "Command" },
         PadToggle = { Type = "Command" },
@@ -166,6 +167,7 @@ local function fillModel(vm, player)
     P.Set(vm, "Sel_found", (sel(player) == n + 3) and 1.0 or 0.0)
     P.Set(vm, "Sel_fights", (sel(player) == n + 4) and 1.0 or 0.0)
     P.Set(vm, "PadHint", text.padHint)
+    P.Set(vm, "MouseHint", text.mouseHint)
     P.Set(vm, "ToggleMarkText", text.toggleMark)
 end
 

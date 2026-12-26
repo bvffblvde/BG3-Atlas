@@ -1,0 +1,50 @@
+import type { Point } from "./points.ts";
+
+export interface StoryRoles {
+  given: Set<string>;
+  offAtStart: Set<string>;
+  onLater: Set<string>;
+  toInventory: Set<string>;
+  buried: Map<string, string>;
+}
+
+const guidRe = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+
+export function parseStory(goals: string[]): StoryRoles {
+  const roles: StoryRoles = { given: new Set(), offAtStart: new Set(), onLater: new Set(), toInventory: new Set(), buried: new Map() };
+  for (const text of goals) {
+    let init = false;
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      const section = line.match(/^(INIT|KB|EXIT)SECTION/);
+      if (section) {
+        init = section[1] === "INIT";
+        continue;
+      }
+      const call = line.match(/^([A-Za-z_]\w*)\((.*)\)\s*;/);
+      if (!call) continue;
+      const [, name, args] = call;
+      const ids = args.match(guidRe) ?? [];
+      if (ids.length === 0) continue;
+      const last = args.split(",").pop()!.trim();
+      if (/^(PROC_)?SetOnStage$/.test(name)) {
+        if (last === "0" && init) roles.offAtStart.add(ids[0]);
+        if (last === "1") roles.onLater.add(ids[0]);
+      } else if (init && name.startsWith("DB_GiveItemToEvent")) roles.given.add(ids[0]);
+      else if (init && name === "DB_ShovelArea" && ids[1]) roles.buried.set(ids[0], ids[1]);
+      else if (/^(PROC_)?ToInventory/.test(name)) roles.toInventory.add(ids[0]);
+    }
+  }
+  return roles;
+}
+
+export function applyStory(points: Point[], roles: StoryRoles): Point[] {
+  const shown = new Set(points.map((p) => p.id));
+  return points
+    .filter((p) => {
+      if (roles.offAtStart.has(p.id) && roles.toInventory.has(p.id) && !roles.onLater.has(p.id)) return false;
+      const chest = roles.buried.get(p.id);
+      return !chest || !shown.has(chest);
+    })
+    .map((p) => (!p.flags.includes("story") && (roles.given.has(p.id) || roles.offAtStart.has(p.id)) ? { ...p, flags: [...p.flags, "story" as const] } : p));
+}

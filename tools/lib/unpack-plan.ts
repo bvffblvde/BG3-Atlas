@@ -37,6 +37,7 @@ export function unpackJobs(): UnpackJob[] {
   jobs.push({ pak: "Gustav.pak", pattern: "Mods/*/Globals/*", dest: "gustav-globals" });
   jobs.push({ pak: "Gustav.pak", pattern: "Mods/*/Localization/Waypointshrines*", dest: "gustav-waypoint-names" });
   jobs.push({ pak: "Gustav.pak", pattern: "Mods/*/Story/RawFiles/Goals/_Gustav_Waypoints*", dest: "gustav-waypoint-goals" });
+  jobs.push({ pak: "Gustav.pak", pattern: "Mods/*/Story/RawFiles/Goals/*", dest: "gustav-goals" });
   for (const pak of dataPaks) {
     for (const [pattern, kind] of dataPatterns) {
       jobs.push({ pak, pattern, dest: `${pak.replace(".pak", "").toLowerCase()}-${kind}` });

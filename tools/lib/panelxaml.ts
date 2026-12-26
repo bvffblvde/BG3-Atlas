@@ -94,7 +94,7 @@ export function panelXaml(mode: PanelMode = "mouse"): string {
   const visibility = mode === "pad" ? ' Visibility="{Binding IsChecked, ElementName=BG3A_PadBtn, Converter={StaticResource BoolToVisibleConverter}}"' : "";
   const placement = mode === "pad" ? 'Margin="60,230,0,0"' : 'Margin="60,444,0,0"';
   const lines = [
-    `${pad(i)}<Viewbox x:Name="BG3A_Panel" ${placement} HorizontalAlignment="Left" VerticalAlignment="Top" Width="{Binding PanelWidth}" Stretch="Uniform"${visibility}>`,
+    `${pad(i)}<Viewbox x:Name="BG3A_Panel" ${placement} HorizontalAlignment="Left" VerticalAlignment="Top" Width="{Binding PanelWidth, FallbackValue=0}" Stretch="Uniform"${visibility}>`,
     `${pad(i + 4)}<Border x:Name="BG3A_PanelBox" Width="680" Background="#E61A1208" BorderBrush="#FF8C7346" BorderThickness="2" Padding="18,12,18,14">`,
     `${pad(i + 4)}<StackPanel>`,
     `${pad(i + 8)}<Grid Margin="0,0,0,8">`,
@@ -145,7 +145,7 @@ export function panelXaml(mode: PanelMode = "mouse"): string {
           `${pad(i + 8)}<TextBlock x:Name="BG3A_CursorInfo" Text="" Foreground="${ink}" FontSize="26" Margin="0,10,0,0" TextWrapping="Wrap"/>`,
           `${pad(i + 8)}<TextBlock Text="{Binding PadHint}" Foreground="${dim}" FontSize="22" Margin="0,6,0,0" TextWrapping="Wrap"/>`,
         ]
-      : []),
+      : [`${pad(i + 8)}<TextBlock Text="{Binding MouseHint}" Foreground="${dim}" FontSize="22" Margin="0,6,0,0" TextWrapping="Wrap"/>`]),
     `${pad(i + 4)}</StackPanel>`,
     `${pad(i + 4)}</Border>`,
     `${pad(i)}</Viewbox>`,

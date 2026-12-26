@@ -69,6 +69,17 @@ describe("injectWorldMapLayer", () => {
     expect(out).toContain('<Grid x:Name="Shroud" IsHitTestVisible="False" Opacity="{Binding DataContext.ShroudOpacity, ElementName=BG3A_Layer, FallbackValue=1}">');
   });
 
+  it("lays a faint copy of the map over the fog so icons under it stay hidden", () => {
+    const vt = '<Rectangle x:Name="MapImageVT" Width="1" Opacity="1.0">\r\n<Rectangle.Fill><ImageBrush/></Rectangle.Fill>\r\n</Rectangle>';
+    const page = `<Style TargetType="ls:LSWorldMap">\r\n<Grid x:Name="MapHolder">\r\n${vt}\r\n<ItemsControl x:Name="ShroudedRooms"/>\r\n<Rectangle x:Name="Shroud"/>\r\n</Grid>\r\n<Canvas x:Name="PART_Area"/>\r\n</Style>`;
+    const out = injectWorldMapLayer(page, snippet);
+    const copy = '<Rectangle x:Name="BG3A_ClearMap" IsHitTestVisible="False" Width="1" Opacity="{Binding DataContext.ClearOpacity, ElementName=BG3A_Layer, FallbackValue=0}">';
+    expect(out.split(copy).length).toBe(2);
+    expect(out.indexOf(copy)).toBeGreaterThan(out.indexOf('x:Name="Shroud"'));
+    expect(out.indexOf(copy)).toBeLessThan(out.indexOf('x:Name="PART_Area"'));
+    expect(out).toContain(vt);
+  });
+
   it("refuses to inject twice", () => {
     expect(() => injectWorldMapLayer(injectWorldMapLayer(theme, snippet), snippet)).toThrow();
   });

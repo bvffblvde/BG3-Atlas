@@ -7,6 +7,7 @@ import { readLsxFile } from "./lib/lsx.ts";
 import { mapGroups } from "./lib/maps.ts";
 import { buildPoint, buildReport, dedupePoints, surfaceWaypoints, type ExtractContext, type Point, type ReportEntry } from "./lib/points.ts";
 import { parseStats, StatsIndex } from "./lib/stats.ts";
+import { applyStory, parseStory } from "./lib/story.ts";
 import { loadSubmaps } from "./lib/submaps.ts";
 import { loadTagNames } from "./lib/tags.ts";
 import { TemplateIndex } from "./lib/templates.ts";
@@ -117,8 +118,13 @@ for (const group of mapGroups) {
   console.log(`${group.main}: ${levels.length} levels, ${submaps.length} submaps, ${objects.length} objects, ${mapPoints} points`);
 }
 
-const points = dedupePoints(surfaceWaypoints(entries.map((e) => e.point).filter((p): p is Point => p !== null))
+const goalDirs = ["Gustav", "GustavDev"].map((m) => path.join(lsx, "Mods", m, "Story", "RawFiles", "Goals")).filter((d) => existsSync(d));
+if (goalDirs.length === 0) throw new Error("story goals not found, run npm run unpack first");
+const story = parseStory(goalDirs.flatMap((d) => readdirSync(d).filter((f) => f.endsWith(".txt")).map((f) => readFileSync(path.join(d, f), "utf8"))));
+const placed = dedupePoints(surfaceWaypoints(entries.map((e) => e.point).filter((p): p is Point => p !== null))
   .sort((a, b) => a.map.localeCompare(b.map) || a.category.localeCompare(b.category) || a.id.localeCompare(b.id)));
+const points = applyStory(placed, story);
+console.log(`story: ${placed.length - points.length} points dropped, ${points.filter((p) => p.flags.includes("story")).length} noted`);
 const report = buildReport(entries);
 
 mkdirSync(dataDir, { recursive: true });

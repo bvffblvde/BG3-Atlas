@@ -51,9 +51,25 @@ local function listen(name, arity, fn)
 end
 
 listen("UseStarted", 2, function(character, item)
-    if yes(Osi.IsPlayer, character) and yes(Osi.IsContainer, item) then
+    if yes(Osi.IsPlayer, character) then
+        send(yes(Osi.IsContainer, item) and "open" or "use", item)
+    end
+end)
+
+listen("Opened", 1, function(item)
+    if not yes(Osi.IsContainer, item) then
         send("open", item)
     end
+end)
+
+listen("AttemptedDisarm", 4, function(item, _, _tool, success)
+    if success == 1 then
+        send("disarm", item)
+    end
+end)
+
+listen("DestroyedBy", 4, function(item)
+    send("gone", item)
 end)
 
 listen("DialogActorJoined", 4, function(_, instance, actor)

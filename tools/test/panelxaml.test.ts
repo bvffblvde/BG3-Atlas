@@ -46,9 +46,14 @@ describe("panelXaml", () => {
   });
 
   it("scales the whole panel through a named viewbox bound to the panel width", () => {
-    expect(xaml).toMatch(/<Viewbox x:Name="BG3A_Panel" Margin="60,444,0,0"[^>]*Width="\{Binding PanelWidth\}"[^>]*Stretch="Uniform"/);
+    expect(xaml).toMatch(/<Viewbox x:Name="BG3A_Panel" Margin="60,444,0,0"[^>]*Width="\{Binding PanelWidth, FallbackValue=0\}"[^>]*Stretch="Uniform"/);
     expect(xaml).toMatch(/<Border x:Name="BG3A_PanelBox"[^>]*Width="680"/);
     expect(xaml.indexOf('x:Name="BG3A_Panel"')).toBeLessThan(xaml.indexOf('x:Name="BG3A_PanelBox"'));
+  });
+
+  it("tells mouse players how to mark a point by hand", () => {
+    expect(xaml).toContain("{Binding MouseHint}");
+    expect(panelXaml("pad")).not.toContain("{Binding MouseHint}");
   });
 
   it("has size and legend buttons below the categories", () => {

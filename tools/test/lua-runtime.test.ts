@@ -205,6 +205,17 @@ describe("Settings map style", () => {
   });
 });
 
+describe("Settings fog look", () => {
+  it("keeps the fog solid in explored only mode and shows the clear map as an overlay on the surface", () => {
+    const look = (style: number, only: boolean, surface: boolean) => run(["Settings.lua"], `(function() local f, c = S.FogLook(${style}, ${only}, ${surface}) return f .. "/" .. c end)()`);
+    expect(look(2, true, true)).toBe("1/0.2");
+    expect(look(2, true, false)).toBe("1/0");
+    expect(look(2, false, true)).toBe("0.8/0");
+    expect(look(0, true, true)).toBe("1/0");
+    expect(look(1, false, true)).toBe("1/0");
+  });
+});
+
 describe("Settings.Parse", () => {
   it("treats broken json as defaults", () => {
     expect(run(["Settings.lua"], 'tostring(next(S.Parse("{oops").disabled) == nil and S.Parse("{oops").hideFound == false)')).toBe("true");
@@ -556,12 +567,18 @@ Osi = { IsPlayer = function(g) return players[g] and 1 or 0 end, IsContainer = f
 `;
   const ev = (body: string) => run(["../Server/Events.lua"], `(function() ${body} return table.concat(sent, " ") end)()`, stub);
 
+  it("reports successful disarms, destroyed objects, opened doors and levers a player uses", () => {
+    const u = (n: number) => `0000000${n}-0000-0000-0000-000000000000`;
+    const player = '"S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12"';
+    expect(ev(`handlers.AttemptedDisarm("T_${u(1)}", ${player}, "x", 1) handlers.AttemptedDisarm("T_${u(2)}", ${player}, "x", 0) handlers.DestroyedBy("M_${u(3)}", "a", "b", "c") handlers.Opened("D_${u(4)}") handlers.Opened("CONT_Crate_770e6121-e69a-4d9d-a603-b722cc44c4ff") handlers.UseStarted(${player}, "L_${u(5)}")`)).toBe(`disarm:${u(1)} gone:${u(3)} open:${u(4)} use:${u(5)}`);
+  });
+
   it("takes the uuid from the end of a guid string", () => {
     expect(run(["../Server/Events.lua"], 'BG3Atlas.Events.Uuid("S_GOB_DrowCommander_25721313-0c15-4935-8176-9f134385451b")', stub)).toBe("25721313-0c15-4935-8176-9f134385451b");
   });
 
   it("reports containers a player starts using, not other items or other users", () => {
-    expect(ev('handlers.UseStarted("S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12", "CONT_Crate_770e6121-e69a-4d9d-a603-b722cc44c4ff") handlers.UseStarted("S_DEN_Smith_e2ad06ec-8034-479a-9f69-b86faea6dc79", "CONT_Crate_770e6121-e69a-4d9d-a603-b722cc44c4ff") handlers.UseStarted("S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12", "S_Stone_e9af18c3-67a7-45d7-889a-90880a5426c4")')).toBe("open:770e6121-e69a-4d9d-a603-b722cc44c4ff");
+    expect(ev('handlers.UseStarted("S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12", "CONT_Crate_770e6121-e69a-4d9d-a603-b722cc44c4ff") handlers.UseStarted("S_DEN_Smith_e2ad06ec-8034-479a-9f69-b86faea6dc79", "CONT_Crate_770e6121-e69a-4d9d-a603-b722cc44c4ff") handlers.UseStarted("S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12", "S_Stone_e9af18c3-67a7-45d7-889a-90880a5426c4")')).toBe("open:770e6121-e69a-4d9d-a603-b722cc44c4ff use:e9af18c3-67a7-45d7-889a-90880a5426c4");
   });
 
   it("reports every other actor of a dialog the player is part of, in either join order, once", () => {
@@ -578,13 +595,17 @@ Osi = { IsPlayer = function(g) return players[g] and 1 or 0 end, IsContainer = f
 describe("Client Events", () => {
   const stub = `
 local marked = {}
-local cats = { box = "chest", body = "remains", talli = "trader", npc = "quest_npc", boss = "boss", ring = "accessory" }
+local cats = { mine = "trap", dig = "hidden_stash", door = "locked_door", lever = "lever", box = "chest", body = "remains", talli = "trader", npc = "quest_npc", boss = "boss", ring = "accessory" }
 BG3Atlas.Probe = { Log = function() end, Str = tostring }
 BG3Atlas.Points = { CategoryOf = function(id) return cats[id] end }
 BG3Atlas.Found = { SetFound = function(id, on) marked[#marked + 1] = id end }
 Ext.RegisterNetListener = function() end
 `;
   const handle = (calls: string) => run(["Events.lua"], `(function() local E = BG3Atlas.ClientEvents ${calls} return table.concat(marked, ",") end)()`, stub);
+
+  it("marks disarmed or destroyed traps, opened doors and dig spots, used levers", () => {
+    expect(handle('E.Handle("disarm:mine") E.Handle("open:dig") E.Handle("open:door") E.Handle("use:lever") E.Handle("gone:box") E.Handle("use:box") E.Handle("open:mine") E.Handle("disarm:box")')).toBe("mine,dig,door,lever,box");
+  });
 
   it("marks opened containers and people talked to, nothing else", () => {
     expect(handle('E.Handle("open:box") E.Handle("open:body") E.Handle("open:ring") E.Handle("talk:talli") E.Handle("talk:npc") E.Handle("talk:boss") E.Handle("open:nope") E.Handle("junk")')).toBe("box,body,talli,npc");
@@ -661,5 +682,21 @@ describe("Fights.Label", () => {
   it("puts a title with level and ambush on the first line and one kind per line below", () => {
     expect(label('{ "g", 1, 2, 10, "Gnoll ×3\\nHyena ×2", "Гнолл ×3\\nГиена ×2", true, 5, true, nil, nil, {}, 0 }')).toBe("Fight (level 5, ambush)\nGnoll ×3\nHyena ×2");
     expect(label('{ "g", 1, 2, 10, "Gnoll ×3", "Гнолл ×3", true, 0, false, nil, nil, {}, 2 }', "ru")).toBe("Fight\nГнолл ×3\nand 2 more");
+  });
+});
+
+describe("Detect.Check opened before", () => {
+  const stub = `
+local found = {}
+BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring }
+BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function() return false end, SetFound = function(id) found[#found + 1] = id end }
+BG3Atlas.Points = { SetOffstage = function() return false end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+Ext.Entity = { Get = function(id) return { Transform = {}, HasOpened = id == "old" and {} or nil } end }
+`;
+  const check = (id: string, cat: string) => run(["Detect.lua"], `(function() BG3Atlas.Detect.Check({ id = "${id}", cat = "${cat}", map = "M", x = 0, y = 0, name = "n" }, false) return table.concat(found, ",") end)()`, stub);
+  it("marks containers, stashes and doors the game remembers as opened", () => {
+    for (const cat of ["chest", "container", "hidden_stash", "locked_door"]) expect(check("old", cat)).toBe("old");
+    expect(check("new", "chest")).toBe("");
   });
 });

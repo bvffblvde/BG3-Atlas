@@ -119,6 +119,21 @@ describe("categorize", () => {
   });
 });
 
+describe("hidden by name", () => {
+  const box = { attrs: { InventoryType: "1" }, inventory: ["X"] };
+  it("does not call a container in plain sight hidden because its name says secret", () => {
+    expect(categorize(input({ name: "S_Chest_Secret_Grenades", templateNames: ["CONT_MF_Chest_A"], ...box }))).toBe("chest");
+  });
+  it("keeps books, keys and loose items out of hidden stashes", () => {
+    expect(categorize(input({ name: "BOOK_GEN_Faction_ThievesGuildHiddenRulers_000", attrs: { BookId: "b" } }))).toBe("book");
+    expect(categorize(input({ name: "S_CRE_HiddenEntranceKey_01", attrs: { IsKey: "True" } }))).toBe("key");
+    expect(categorize(input({ name: "S_DEN_Thieflings_Stash_Bottle", templateNames: ["LOOT_Bottle"] }))).not.toBe("hidden_stash");
+  });
+  it("keeps buried spots, stashes, secret doors and hidden switches", () => {
+    for (const i of [input({ name: "S_DEN_BuriedMound_01" }), input({ name: "S_X", templateNames: ["CONT_GEN_Stash_Hunter_A"], ...box }), input({ name: "DOOR_Village_House_Secret_Sliding_A_001" }), input({ name: "S_LOW_HiddenButton_000", templateNames: ["PUZ_GEN_Button_A"] })]) expect(categorize(i)).toBe("hidden_stash");
+  });
+});
+
 describe("flags", () => {
   it("marks origin story objects that only some playthroughs get", () => {
     expect(flags(input({ name: "S_ORI_Gale_ElminsterLetter" }))).toEqual(["story"]);
@@ -142,7 +157,7 @@ describe("flags", () => {
   });
 
   it("hidden by name", () => {
-    expect(flags(input({ name: "WLD_CRA_RidgeSecretChest" }))).toEqual(["hidden"]);
+    expect(flags(input({ name: "S_CRA_BuriedChest_01", attrs: { InventoryType: "1" } }))).toEqual(["hidden"]);
   });
 });
 

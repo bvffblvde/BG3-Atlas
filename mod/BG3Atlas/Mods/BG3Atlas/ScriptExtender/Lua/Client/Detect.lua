@@ -29,6 +29,14 @@ local containerCategories = {
     fallen = true,
 }
 
+local openable = {
+    chest = true,
+    container = true,
+    remains = true,
+    hidden_stash = true,
+    locked_door = true,
+}
+
 local queue = nil
 local queueMap = nil
 local cursor = 1
@@ -49,7 +57,7 @@ resetStats()
 function Detect.BuildQueue(byCategory, map)
     local out = {}
     for cat, list in pairs(byCategory) do
-        if itemCategories[cat] or containerCategories[cat] or cat == "boss" then
+        if itemCategories[cat] or containerCategories[cat] or openable[cat] or cat == "boss" then
             for _, pt in ipairs(list) do
                 if pt.map == map then
                     out[#out + 1] = { id = pt.id, cat = cat, map = pt.map, x = pt.x, y = pt.y, name = pt.name }
@@ -112,6 +120,10 @@ local function check(entry, near)
     end
     if not entity then
         stats.missing = stats.missing + 1
+    end
+    if entity and openable[entry.cat] and P.Get(entity, "HasOpened") then
+        mark(entry, "opened before")
+        return
     end
     if itemCategories[entry.cat] then
         if entity then
