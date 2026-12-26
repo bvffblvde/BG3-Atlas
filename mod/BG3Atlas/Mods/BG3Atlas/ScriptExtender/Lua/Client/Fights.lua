@@ -49,11 +49,13 @@ local function allDead(row)
         return false
     end
     for _, id in ipairs(members) do
-        local ok, entity = pcall(Ext.Entity.Get, id)
-        local health = ok and entity and P.Get(entity, "Health")
-        local hp = health and P.Get(health, "Hp")
-        if type(hp) ~= "number" or hp > 0 then
-            return false
+        if not BG3Atlas.Found.IsFound(BG3Atlas.Movers.AllyKey(id)) then
+            local ok, entity = pcall(Ext.Entity.Get, id)
+            local health = ok and entity and P.Get(entity, "Health")
+            local hp = health and P.Get(health, "Hp")
+            if type(hp) ~= "number" or hp > 0 then
+                return false
+            end
         end
     end
     return true

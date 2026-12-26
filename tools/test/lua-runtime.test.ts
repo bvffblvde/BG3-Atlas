@@ -700,3 +700,29 @@ Ext.Entity = { Get = function(id) return { Transform = {}, HasOpened = id == "ol
     expect(check("new", "chest")).toBe("");
   });
 });
+
+describe("companions", () => {
+  const stub = `
+local marks = {}
+local entities = { jaheira = { PartyMember = {} }, goblin = {} }
+BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring }
+BG3Atlas.Found = { IsFound = function(id) return marks[id] == true end, IsBlocked = function() return false end, SetFound = function(id, on) marks[id] = on end }
+BG3Atlas.World = { Ready = function() return false end }
+Ext.Timer = { WaitFor = function() end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+`;
+  it("remembers a character that joined the party, also after it leaves for camp", () => {
+    const expr = `(function() local M = BG3Atlas.Movers local pt = { id = "jaheira", cat = "boss" } local foe = { id = "goblin", cat = "boss" }
+      local out = { tostring(M.IsAlly(pt)), tostring(M.CheckAlly(pt, entities.jaheira)), tostring(M.CheckAlly(pt, entities.jaheira)), tostring(M.CheckAlly(foe, entities.goblin)) }
+      entities.jaheira.PartyMember = nil
+      out[#out + 1] = tostring(M.IsAlly(pt)) out[#out + 1] = tostring(M.IsAlly(foe)) return table.concat(out, ",") end)()`;
+    expect(run(["Movers.lua"], expr, stub)).toBe("false,true,false,false,true,false");
+  });
+
+  it("never treats a downed companion as a defeated boss", () => {
+    const s = stub + 'BG3Atlas.Points = {}\nmarks["ally:jaheira"] = true\nExt.Entity = { Get = function() return { Transform = {}, Health = { Hp = 0 } } end }\n';
+    const check = (id: string) => run(["Movers.lua", "Detect.lua"], `(function() BG3Atlas.Detect.Check({ id = "${id}", cat = "boss", map = "M", x = 0, y = 0, name = "n" }, false) return tostring(marks["${id}"]) end)()`, s);
+    expect(check("jaheira")).toBe("nil");
+    expect(check("goblin")).toBe("true");
+  });
+});

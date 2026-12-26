@@ -13,6 +13,22 @@ function Movers.Moved(pt, x, y, min)
     return dx * dx + dy * dy > min * min
 end
 
+function Movers.AllyKey(id)
+    return "ally:" .. id
+end
+
+function Movers.IsAlly(pt)
+    return Movers.Tracked[pt.cat] == true and BG3Atlas.Found.IsFound(Movers.AllyKey(pt.id))
+end
+
+function Movers.CheckAlly(pt, entity)
+    if Movers.IsAlly(pt) or not entity or not P.Get(entity, "PartyMember") then
+        return false
+    end
+    BG3Atlas.Found.SetFound(Movers.AllyKey(pt.id), true)
+    return true
+end
+
 local touched = {}
 
 local function remember(pt)
@@ -54,13 +70,17 @@ local function step()
     if not map or not Points.HasMap(map) then
         return
     end
-    local moved = 0
+    local moved, joined = 0, 0
     for cat in pairs(Movers.Tracked) do
         for _, pt in ipairs(Points.ByCategory()[cat] or {}) do
             if pt.map == map then
                 Movers.Restore(pt)
                 local ok, entity = pcall(Ext.Entity.Get, pt.id)
-                local pos = ok and entity and P.Pos(entity)
+                if Movers.CheckAlly(pt, ok and entity) then
+                    joined = joined + 1
+                    P.Log("companion, hidden: " .. P.Str(pt.name))
+                end
+                local pos = ok and entity and not Movers.IsAlly(pt) and P.Pos(entity)
                 if pos then
                     local lx, ly = Points.ToLocal(map, pos[1], pos[3])
                     if lx and Movers.Moved(pt, lx, ly, Movers.MinMove) then
@@ -73,6 +93,9 @@ local function step()
                 end
             end
         end
+    end
+    if joined > 0 then
+        Layer.ForceRebuild()
     end
     if moved > 0 then
         P.Log("moved " .. moved .. " character icons to their live position")

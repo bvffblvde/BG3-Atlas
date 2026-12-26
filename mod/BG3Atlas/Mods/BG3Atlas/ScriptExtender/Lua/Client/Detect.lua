@@ -157,7 +157,7 @@ local function check(entry, near)
                 mark(entry, "emptied")
             end
         end
-    elseif entry.cat == "boss" then
+    elseif entry.cat == "boss" and not BG3Atlas.Movers.IsAlly(entry) then
         local health = entity and P.Get(entity, "Health")
         local hp = health and P.Get(health, "Hp")
         if type(hp) == "number" and hp <= 0 then

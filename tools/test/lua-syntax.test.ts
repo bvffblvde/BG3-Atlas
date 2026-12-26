@@ -73,6 +73,11 @@ describe("mod Lua files", () => {
     expect(src).toMatch(/Settings\.HideLegend\(pid\)/);
   });
 
+  it("layer and fight areas leave companions out", () => {
+    expect(readFileSync(path.join(luaRoot, "Client", "Layer.lua"), "utf8")).toMatch(/not BG3Atlas\.Movers\.IsAlly\(pt\)/);
+    expect(readFileSync(path.join(luaRoot, "Client", "Fights.lua"), "utf8")).toContain("Movers.AllyKey(id)");
+  });
+
   it("runtime additions ask for a throttled rebuild instead of forcing one", () => {
     for (const f of ["Corpses.lua", "Detect.lua"]) {
       const src = readFileSync(path.join(luaRoot, "Client", f), "utf8");

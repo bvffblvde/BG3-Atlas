@@ -309,3 +309,5 @@ To build:
 - Clear style with "Explored only" let icons show through the 80% fog. Fog stays solid there and a copy of the map at 20% (`BG3A_ClearMap`) lies over it, on surface views only; inside sub maps the fog is solid in that mode.
 - Mouse panel has a hint line about F.
 - Open: map disappears and flickers at maximum zoom out with every category on. Guess: too many vector icons at once ("All" also turns on barrels and remains, 2188 surface icons in Act 1 against 1162 by default). Not reproduced yet.
+- Companions (maintainer): Jaheira and Minthara are boss points, and live positions moved their icon after the party once recruited. `Movers.CheckAlly` remembers any tracked character seen with `PartyMember` (`ally:<id>` in the found variable, so it stays in the save); the layer hides it for good, a downed companion is not a defeated boss, and fight areas ignore it. Unverified in game.
+- `tools/test/build-data.test.ts` did not load from 2c73825 to 606a773 (broken string), CI was red for those commits. Check the "Test Files" line, not only the test count.
