@@ -1,124 +1,108 @@
-import { categoryColors, categoryIcons, iconGlyph } from "../../mod/xaml/icons.ts";
+import { readFileSync } from "node:fs";
+import { categoryArt, categoryColors } from "../../mod/xaml/icons.ts";
 import { categoryRules, type CategoryId } from "../categories.ts";
+import { decodeBc7Dds, type Picture } from "./bc7.ts";
+import { ensureUnpacked, type ThemeSource } from "./themes.ts";
 
-export type Point = [number, number];
 export type Bitmap = { size: number; data: Uint8Array };
 export type IconTexture = { name: string; size: number; mips: number; dds: Buffer };
 
 export const iconSize = 128;
-const box = 24;
 
-function arcPoints(from: Point, rx: number, large: boolean, sweep: boolean, to: Point): Point[] {
-  const dx = to[0] - from[0];
-  const dy = to[1] - from[1];
-  const d = Math.hypot(dx, dy);
-  const r = Math.max(rx, d / 2);
-  const h = Math.sqrt(Math.max(0, r * r - (d * d) / 4)) * (large === sweep ? -1 : 1);
-  const cx = (from[0] + to[0]) / 2 - (h * dy) / d;
-  const cy = (from[1] + to[1]) / 2 + (h * dx) / d;
-  const a = Math.atan2(from[1] - cy, from[0] - cx);
-  let turn = Math.atan2(to[1] - cy, to[0] - cx) - a;
-  if (sweep && turn < 0) turn += Math.PI * 2;
-  if (!sweep && turn > 0) turn -= Math.PI * 2;
-  const n = 24;
-  const out: Point[] = [];
-  for (let i = 1; i < n; i++) out.push([cx + r * Math.cos(a + (turn * i) / n), cy + r * Math.sin(a + (turn * i) / n)]);
-  out.push(to);
-  return out;
+type Rgb = [number, number, number];
+
+const rgb = (color: string): Rgb => {
+  const h = color.slice(-6);
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
+};
+const blend = (a: Rgb, b: Rgb, t: number): Rgb => a.map((v, i) => v + (b[i] - v) * t) as Rgb;
+const outline: Rgb = [26, 15, 8];
+
+function over(data: Uint8Array, at: number, color: Rgb, alpha: number): void {
+  for (let c = 0; c < 3; c++) data[at + c] = Math.round(color[c] * alpha + data[at + c] * (1 - alpha));
+  data[at + 3] = Math.round(255 * alpha + data[at + 3] * (1 - alpha));
 }
 
-export function flattenPath(data: string): Point[][] {
-  const tokens = data.match(/[MLQAZ]|-?\d*\.?\d+/g) ?? [];
-  const lines: Point[][] = [];
-  let line: Point[] = [];
-  let i = 0;
-  const num = () => Number(tokens[i++]);
-  const point = (): Point => [num(), num()];
-  while (i < tokens.length) {
-    const cmd = tokens[i++];
-    if (cmd === "M") {
-      line = [point()];
-      lines.push(line);
-    } else if (cmd === "L") {
-      line.push(point());
-    } else if (cmd === "Q") {
-      const a = line[line.length - 1];
-      const c = point();
-      const b = point();
-      for (let k = 1; k < 16; k++) {
-        const t = k / 16;
-        const u = 1 - t;
-        line.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
-      }
-      line.push(b);
-    } else if (cmd === "A") {
-      const rx = num();
-      num();
-      num();
-      const large = num() === 1;
-      const sweep = num() === 1;
-      line.push(...arcPoints(line[line.length - 1], rx, large, sweep, point()));
-    } else if (cmd === "Z") {
-      line.push([line[0][0], line[0][1]]);
-    } else {
-      throw new Error(`unsupported path command ${cmd} in ${data}`);
-    }
-  }
-  return lines;
-}
-
-function distance(x: number, y: number, a: Point, b: Point): number {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const len = dx * dx + dy * dy;
-  const t = len === 0 ? 0 : Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / len));
-  return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
-}
-
-function argb(color: string): [number, number, number, number] {
-  const n = (i: number) => parseInt(color.slice(i, i + 2), 16);
-  return [n(3), n(5), n(7), n(1) / 255];
-}
-
-type Layer = { color: string; cover: (x: number, y: number, unit: number) => number };
-
-const edge = (d: number, unit: number) => Math.min(1, Math.max(0, 0.5 - d / unit));
-
-function paint(size: number, layers: Layer[]): Bitmap {
+function discs(size: number, list: { r: number; color: (x: number, y: number) => Rgb }[]): Bitmap {
   const data = new Uint8Array(size * size * 4);
-  const unit = box / size;
-  const colors = layers.map((l) => argb(l.color));
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      const x = (px + 0.5) * unit;
-      const y = (py + 0.5) * unit;
-      const out = [0, 0, 0, 0];
-      layers.forEach((layer, n) => {
-        const a = layer.cover(x, y, unit) * colors[n][3];
-        for (let c = 0; c < 3; c++) out[c] = colors[n][c] * a + out[c] * (1 - a);
-        out[3] = 255 * a + out[3] * (1 - a);
-      });
-      for (let c = 0; c < 4; c++) data[(py * size + px) * 4 + c] = Math.round(out[c]);
+  const unit = 100 / size;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const px = (x + 0.5) * unit;
+      const py = (y + 0.5) * unit;
+      const d = Math.hypot(px - 50, py - 50);
+      for (const { r, color } of list) {
+        const cover = Math.min(1, Math.max(0, 0.5 - (d - r) / unit));
+        if (cover > 0) over(data, (y * size + x) * 4, color(px, py), cover);
+      }
     }
   }
   return { size, data };
 }
 
-const disc = (r: number, color: string): Layer => ({ color, cover: (x, y, u) => edge(Math.hypot(x - 12, y - 12) - r, u) });
-const ring = (r: number, width: number, color: string): Layer => ({ color, cover: (x, y, u) => edge(Math.abs(Math.hypot(x - 12, y - 12) - r) - width / 2, u) });
-
-export function iconImage(id: CategoryId, size: number): Bitmap {
-  const color = categoryColors[id];
-  const segments = flattenPath(categoryIcons[id].glyph).flatMap((line) => line.slice(1).map((p, i): [Point, Point] => [line[i], p]));
-  return paint(size, [
-    disc(10.8, color.disc),
-    ring(10.8, 2.2, color.rim),
-    { color: iconGlyph, cover: (x, y, u) => edge(Math.min(...segments.map(([a, b]) => distance(x, y, a, b))) - 0.85, u) },
+export function medallion(id: CategoryId, size: number): Bitmap {
+  const rim = rgb(categoryColors[id].rim);
+  const back = rgb(categoryArt[id].back);
+  const light = blend(rim, [255, 255, 255], 0.6);
+  const dark = blend(rim, [20, 10, 4], 0.5);
+  const lit = blend(back, rim, 0.45);
+  return discs(size, [
+    { r: 49.5, color: () => outline },
+    { r: 47, color: (_, y) => (y < 35 ? blend(light, rim, y / 35) : blend(rim, dark, (y - 35) / 65)) },
+    { r: 40, color: () => outline },
+    { r: 38, color: (x, y) => blend(lit, back, Math.min(1, Math.hypot(x - 50, y - 50) / 34)) },
   ]);
 }
 
 export function dotImage(size: number): Bitmap {
-  return paint(size, [disc(11, "#FF1A1208"), disc(8.2, "#FFF5CD3C")]);
+  return discs(size, [
+    { r: 48, color: () => outline },
+    { r: 35, color: () => [245, 205, 60] },
+  ]);
+}
+
+export function placePicture(target: Bitmap, picture: Picture, percent: number, radius = Infinity): void {
+  const scale = ((percent / 100) * target.size) / Math.max(picture.width, picture.height);
+  const w = picture.width * scale;
+  const h = picture.height * scale;
+  const left = (target.size - w) / 2;
+  const top = (target.size - h) / 2;
+  for (let y = Math.floor(top); y < top + h; y++) {
+    for (let x = Math.floor(left); x < left + w; x++) {
+      const x0 = (x - left) / scale;
+      const x1 = (x + 1 - left) / scale;
+      const y0 = (y - top) / scale;
+      const y1 = (y + 1 - top) / scale;
+      const sum = [0, 0, 0, 0];
+      for (let sy = Math.max(0, Math.floor(y0)); sy < Math.min(picture.height, y1); sy++) {
+        for (let sx = Math.max(0, Math.floor(x0)); sx < Math.min(picture.width, x1); sx++) {
+          const part = (Math.min(sx + 1, x1) - Math.max(sx, x0)) * (Math.min(sy + 1, y1) - Math.max(sy, y0));
+          const at = (sy * picture.width + sx) * 4;
+          const a = (picture.data[at + 3] / 255) * part;
+          for (let c = 0; c < 3; c++) sum[c] += picture.data[at + c] * a;
+          sum[3] += a;
+        }
+      }
+      if (sum[3] <= 0) continue;
+      const edge = Math.hypot(x + 0.5 - target.size / 2, y + 0.5 - target.size / 2) - (radius / 100) * target.size;
+      const alpha = Math.min(1, sum[3] / ((x1 - x0) * (y1 - y0))) * Math.min(1, Math.max(0, 0.5 - edge));
+      over(target.data, (y * target.size + x) * 4, [sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]], alpha);
+    }
+  }
+}
+
+export function artSource(id: CategoryId): ThemeSource {
+  return { pak: "Game", file: `Public/Game/GUI/Assets/${categoryArt[id].file}.DDS` };
+}
+
+export function loadArt(id: CategoryId): Picture {
+  return decodeBc7Dds(readFileSync(ensureUnpacked(artSource(id))));
+}
+
+export function iconImage(id: CategoryId, size: number, picture: Picture): Bitmap {
+  const image = medallion(id, size);
+  placePicture(image, picture, categoryArt[id].size, 41);
+  return image;
 }
 
 export function mipChain(image: Bitmap): Bitmap[] {
@@ -247,12 +231,12 @@ export function ddsFile(mips: Bitmap[]): Buffer {
   return Buffer.concat([head, ...levels]);
 }
 
-export function iconTextures(): IconTexture[] {
+export function iconTextures(load: (id: CategoryId) => Picture = loadArt): IconTexture[] {
   const make = (name: string, image: Bitmap): IconTexture => {
     const mips = mipChain(image);
     return { name, size: image.size, mips: mips.length, dds: ddsFile(mips) };
   };
-  return [...categoryRules.map((r) => make(r.id, iconImage(r.id, iconSize))), make("loot_dot", dotImage(32))];
+  return [...categoryRules.map((r) => make(r.id, iconImage(r.id, iconSize, load(r.id)))), make("loot_dot", dotImage(32))];
 }
 
 export function metadataLsx(textures: IconTexture[]): string {

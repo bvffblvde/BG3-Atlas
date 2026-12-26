@@ -65,3 +65,28 @@ export const categoryIcons: Record<CategoryId, { group: IconGroup; glyph: string
       "M9,15.5 A3,2.5 0 1 1 15,15.5 A3,2.5 0 1 1 9,15.5 M6.2,11 A1.3,1.6 0 1 1 8.8,11 A1.3,1.6 0 1 1 6.2,11 M9.3,8.2 A1.3,1.6 0 1 1 11.9,8.2 A1.3,1.6 0 1 1 9.3,8.2 M12.1,8.2 A1.3,1.6 0 1 1 14.7,8.2 A1.3,1.6 0 1 1 12.1,8.2 M15.2,11 A1.3,1.6 0 1 1 17.8,11 A1.3,1.6 0 1 1 15.2,11",
   },
 };
+
+export const categoryArt: Record<CategoryId, { file: string; size: number; back: string }> = {
+  trader: { file: "Map/ico_trader_d", size: 80, back: "#3A2410" },
+  boss: { file: "ControllerUIIcons/items_png/Item_DEC_Dungeon_Skeleton_Skull_A", size: 80, back: "#400C10" },
+  animal: { file: "ControllerUIIcons/skills_png/Action_Barbarian_Rage_WolfTotem", size: 84, back: "#2A1E12" },
+  quest_npc: { file: "ControllerUIIcons/skills_png/Action_Monster_Banite_VoiceOfCommand", size: 84, back: "#3A300C" },
+  waypoint: { file: "Map/ico_waypoint", size: 72, back: "#182848" },
+  trap: { file: "ControllerUIIcons/items_png/Item_PUZ_GEN_Trap_Mine_A_Copper_A", size: 80, back: "#40100C" },
+  hidden_stash: { file: "ControllerUIIcons/items_png/Item_TOOL_GEN_Shovel_A", size: 80, back: "#0E3440" },
+  locked_door: { file: "ControllerUIIcons/skills_png/Spell_Abjuration_ArcaneLock", size: 76, back: "#33200A" },
+  lever: { file: "ControllerUIIcons/items_png/InteractItem_Lever", size: 80, back: "#1E262C" },
+  key: { file: "ControllerUIIcons/items_png/Item_PUZ_GEN_Key_Gold_A", size: 82, back: "#3A2A0A" },
+  scroll: { file: "ControllerUIIcons/items_png/Item_BOOK_GEN_Scroll_Parchment_A_Open", size: 72, back: "#33280F" },
+  book: { file: "ControllerUIIcons/items_png/Item_BOOK_GEN_Book_Rich_A", size: 74, back: "#0E3A38" },
+  weapon_unique: { file: "ControllerUIIcons/items_png/Item_WPN_GTY_Longsword_A", size: 82, back: "#581A10" },
+  accessory: { file: "ControllerUIIcons/items_png/Item_LOOT_GEN_Ring_B_Gold_A", size: 80, back: "#3C1C52" },
+  armor_unique: { file: "ControllerUIIcons/items_png/Item_WPN_HUM_Shield_A_0", size: 76, back: "#163250" },
+  ingredient: { file: "ControllerUIIcons/items_png/Item_AlchemyIngredient_Herb_Forest", size: 76, back: "#22380E" },
+  valuable: { file: "ControllerUIIcons/items_png/Item_AlchemyIngredient_Gem_Emerald", size: 74, back: "#0E3F28" },
+  notable: { file: "ControllerUIIcons/items_png/Item_LOOT_MF_Rune_Key_A", size: 80, back: "#4A1838" },
+  chest: { file: "ControllerUIIcons/items_png/Item_CONT_GEN_Chest_Common_A", size: 72, back: "#4A2E16" },
+  fallen: { file: "ControllerUIIcons/items_png/Item_DEC_Dungeon_Skeleton_BonePile_Bloody", size: 78, back: "#3A1410" },
+  remains: { file: "ControllerUIIcons/items_png/Item_DEC_Dungeon_Skeleton_BonePile", size: 78, back: "#2A2620" },
+  container: { file: "ControllerUIIcons/items_png/Item_CONT_Barrel_D", size: 74, back: "#2A1C10" },
+};

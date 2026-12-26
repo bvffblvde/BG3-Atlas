@@ -1,6 +1,6 @@
 import { categoryRules, type CategoryId } from "../categories.ts";
 import { categoryIcons } from "../../mod/xaml/icons.ts";
-import { iconCanvas } from "./layerxaml.ts";
+import { iconSource } from "./layerxaml.ts";
 
 const groupOrder = ["loot", "world", "npc", "danger"];
 
@@ -43,11 +43,7 @@ function row(id: CategoryId, indent: number, index: number, mode: PanelMode): st
     `${pad(indent + 12)}<ColumnDefinition Width="Auto"/>`,
     `${pad(indent + 8)}</Grid.ColumnDefinitions>`,
     ...selection,
-    `${pad(indent + 8)}<Viewbox Width="34" Height="34" HorizontalAlignment="Left">`,
-    `${pad(indent + 12)}<Canvas Width="24" Height="24">`,
-    iconCanvas(id, indent + 16),
-    `${pad(indent + 12)}</Canvas>`,
-    `${pad(indent + 8)}</Viewbox>`,
+    `${pad(indent + 8)}<Image Width="36" Height="36" HorizontalAlignment="Left" Source="${iconSource(id)}"/>`,
     `${pad(indent + 8)}<TextBlock Grid.Column="1" Text="{Binding Label_${id}}" Foreground="${ink}" FontSize="26" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>`,
     `${pad(indent + 8)}<TextBlock Grid.Column="2" Text="{Binding Count_${id}}" Foreground="${dim}" FontSize="22" VerticalAlignment="Center" Margin="8,0,4,0"/>`,
     `${pad(indent + 4)}</Grid>`,

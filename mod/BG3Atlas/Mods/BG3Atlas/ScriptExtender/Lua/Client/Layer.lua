@@ -5,7 +5,7 @@ local Points = BG3Atlas.Points
 local Layer = {}
 BG3Atlas.Layer = Layer
 
-Layer.IconPixels = { JournalMap = 40, JournalMap_c = 40, Minimap = 32 }
+Layer.IconPixels = { JournalMap = 60, JournalMap_c = 60, Minimap = 44 }
 Layer.IconUnits = 24
 Layer.PeriodMs = 250
 Layer.Widgets = { JournalMap = true, JournalMap_c = true, Minimap = true }

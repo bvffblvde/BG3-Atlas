@@ -2,8 +2,8 @@ import { existsSync } from "node:fs";
 import { XMLValidator } from "fast-xml-parser";
 import { describe, expect, it } from "vitest";
 import { categoryRules } from "../categories.ts";
-import { categoryColors, categoryIcons, iconDisc } from "../../mod/xaml/icons.ts";
-import { iconCanvas, iconSource, layerXaml } from "../lib/layerxaml.ts";
+import { categoryColors, categoryIcons } from "../../mod/xaml/icons.ts";
+import { iconSource, layerXaml } from "../lib/layerxaml.ts";
 import { patchTheme, unpackedPath, worldMapThemes } from "../lib/themes.ts";
 
 const ids = categoryRules.map((r) => r.id);
@@ -24,11 +24,6 @@ describe("categoryColors", () => {
   it("gives every category its own rim color", () => {
     const rims = ids.map((id) => categoryColors[id].rim);
     expect(new Set(rims).size).toBe(ids.length);
-  });
-
-  it.each(["weapon_unique", "armor_unique", "valuable", "chest", "accessory"] as const)("fills the disc of %s with its own tint", (id) => {
-    expect(categoryColors[id].disc).not.toBe(iconDisc);
-    expect(iconCanvas(id, 0)).toContain(`Fill="${categoryColors[id].disc}"`);
   });
 });
 

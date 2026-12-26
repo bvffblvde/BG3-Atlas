@@ -21,6 +21,7 @@ describe("panelXaml", () => {
       expect(xaml).toContain(`{Binding Alpha_${id}}`);
       expect(xaml).toContain(`{Binding Label_${id}}`);
       expect(xaml).toContain(`{Binding Count_${id}}`);
+      expect(xaml).toContain(`Source="pack://application:,,,/Core;component/Assets/BG3Atlas/${id}.png"`);
     }
     expect(xaml).toContain("{Binding ShowAll}");
     expect(xaml).toContain("{Binding HideAll}");

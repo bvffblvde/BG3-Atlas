@@ -1,17 +1,6 @@
-import { categoryColors, categoryIcons, iconGlyph } from "../../mod/xaml/icons.ts";
 import { categoryRules, type CategoryId } from "../categories.ts";
 
 const pad = (n: number) => " ".repeat(n);
-
-export function iconCanvas(id: CategoryId, indent: number): string {
-  const icon = categoryIcons[id];
-  const color = categoryColors[id];
-  const i = pad(indent);
-  return [
-    `${i}<Ellipse Width="24" Height="24" Fill="${color.disc}" Stroke="${color.rim}" StrokeThickness="2.2"/>`,
-    `${i}<Path Data="${icon.glyph}" Stroke="${iconGlyph}" StrokeThickness="1.7"/>`,
-  ].join("\n");
-}
 
 export function iconSource(name: string): string {
   return `pack://application:,,,/Core;component/Assets/BG3Atlas/${name}.png`;

@@ -320,3 +320,11 @@ To build:
 - Rebuild hitches: when the player crosses from one district (map subregion) to another, the game reports no district for a moment. The layer built the whole level (2516 icons, 56 ms) and tore it down on the next tick (25 icons, 287 ms). A lost district now counts only after 1.5 s (`Guard.Hold`).
 - The layer builds icons only for enabled categories, others are added when switched on (`Guard.Missing`, `fillCategories`). New bodies do not cause a rebuild while their category is off.
 - All of this is unverified in game.
+
+## Medallion icons (2026-12-27, unverified in game)
+
+- The maintainer picked painted medallions and agreed to bake reworked Larian art into the pak. Each icon is a metal rim in the category color with an item picture from the game (`categoryArt` in `mod/xaml/icons.ts`). `tools/lib/bc7.ts` decodes the game textures (193 files compared with Pillow, no differences; block mode 2 did not occur), `tools/lib/icontexture.ts` draws and shrinks them during the build. Only names and code are in git, the art is read from `work/unpacked`.
+- Why baked: item pictures in the game are 144 px with no mips, so at map size they would alias.
+- Icon size: journal map 40 to 60, minimap 32 to 44 (4K units, 60 is about 39 px at 1440p). The panel uses the same pictures.
+- Terms read on 2026-12-27 (baldursgate3.game/modding-terms): graphical assets may be used to make mods for the game, no compensation beyond the Wizards fan content policy. Reworked icons and third party sites such as Nexus are not addressed. Check the Nexus rules before the release.
+- README images and Nexus banners still show the old vector icons, redo them for 1.3.0.

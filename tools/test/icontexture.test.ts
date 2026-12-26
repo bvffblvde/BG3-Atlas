@@ -1,51 +1,60 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { categoryIcons } from "../../mod/xaml/icons.ts";
+import { categoryArt } from "../../mod/xaml/icons.ts";
 import { categoryRules } from "../categories.ts";
-import { ddsFile, decodeDxt5, encodeDxt5, flattenPath, iconImage, iconSize, iconTextures, metadataLsx, mipChain } from "../lib/icontexture.ts";
+import type { Picture } from "../lib/bc7.ts";
+import { artSource, ddsFile, decodeDxt5, encodeDxt5, iconImage, iconSize, iconTextures, loadArt, medallion, metadataLsx, mipChain, placePicture } from "../lib/icontexture.ts";
+import { unpackedPath } from "../lib/themes.ts";
 
 const at = (img: { size: number; data: Uint8Array }, x: number, y: number) => {
-  const px = Math.floor((x / 24) * img.size);
-  const py = Math.floor((y / 24) * img.size);
-  return [...img.data.slice((py * img.size + px) * 4, (py * img.size + px) * 4 + 4)];
+  const i = (Math.floor((y / 100) * img.size) * img.size + Math.floor((x / 100) * img.size)) * 4;
+  return [...img.data.slice(i, i + 4)];
 };
+const solid = (width: number, height: number, color: number[]): Picture => ({ width, height, data: Uint8Array.from({ length: width * height * 4 }, (_, i) => color[i % 4]) });
+const red = solid(144, 144, [255, 0, 0, 255]);
 
-describe("flattenPath", () => {
-  it("turns lines and closing into polylines", () => {
-    expect(flattenPath("M6,10 L18,10 L18,17 Z M1,2 L3,4")).toEqual([[[6, 10], [18, 10], [18, 17], [6, 10]], [[1, 2], [3, 4]]]);
+describe("medallion", () => {
+  it("has a transparent corner, a lit rim in the category color and a dark middle", () => {
+    const img = medallion("trap", iconSize);
+    expect(at(img, 1, 1)).toEqual([0, 0, 0, 0]);
+    const rim = at(img, 6, 50);
+    expect(rim[3]).toBe(255);
+    expect(rim[0]).toBeGreaterThan(rim[1] * 2);
+    expect(at(img, 50, 6)[1]).toBeGreaterThan(rim[1]);
+    expect(at(img, 20, 50)[0]).toBeLessThan(140);
   });
 
-  it("ends curves and arcs on their end point and keeps arcs on the circle", () => {
-    const [curve] = flattenPath("M6,10 Q12,5 18,10");
-    expect(curve.at(-1)).toEqual([18, 10]);
-    expect(Math.min(...curve.map((p) => p[1]))).toBeCloseTo(7.5, 1);
-    const [arc] = flattenPath("M6.5,12 A2.75,2.75 0 1 1 12,12");
-    expect(arc.at(-1)).toEqual([12, 12]);
-    for (const [x, y] of arc) expect(Math.hypot(x - 9.25, y - 12)).toBeCloseTo(2.75, 2);
+  it("has art for every category", () => {
+    expect(Object.keys(categoryArt).sort()).toEqual(categoryRules.map((r) => r.id).sort());
   });
+});
 
-  it("reads every category glyph", () => {
-    for (const icon of Object.values(categoryIcons)) for (const line of flattenPath(icon.glyph)) for (const [x, y] of line) {
-      expect(x >= 0 && x <= 24 && y >= 0 && y <= 24).toBe(true);
-    }
+describe("placePicture", () => {
+  it("centers the picture, keeps its proportions and averages while shrinking", () => {
+    const wide = { size: 100, data: new Uint8Array(100 * 100 * 4) };
+    placePicture(wide, solid(200, 100, [10, 200, 30, 255]), 50);
+    expect(at(wide, 50, 50)).toEqual([10, 200, 30, 255]);
+    expect(at(wide, 27, 40)).toEqual([10, 200, 30, 255]);
+    expect(at(wide, 50, 34)[3]).toBe(0);
+    const checker = solid(100, 100, [0, 0, 0, 255]);
+    for (let i = 0; i < 100 * 100; i++) if ((i + Math.floor(i / 100)) % 2) checker.data.fill(255, i * 4, i * 4 + 3);
+    const small = { size: 10, data: new Uint8Array(400) };
+    placePicture(small, checker, 100);
+    expect(Math.abs(at(small, 55, 55)[0] - 128)).toBeLessThan(2);
   });
 });
 
 describe("iconImage", () => {
-  it("draws a rim, a disc and a glyph on a transparent corner", () => {
-    const img = iconImage("lever", iconSize);
-    expect(at(img, 0.2, 0.2)).toEqual([0, 0, 0, 0]);
-    const rim = at(img, 12, 1.1);
-    expect(rim[3]).toBe(255);
-    expect(Math.abs(rim[0] - 0xa3)).toBeLessThan(4);
-    const disc = at(img, 4, 12);
-    expect(disc[0]).toBeLessThan(40);
-    expect(at(img, 12, 17)[0]).toBeGreaterThan(200);
+  it("cuts the picture off at the rim so square art does not stick out", () => {
+    const img = iconImage("chest", iconSize, red);
+    expect(at(img, 50, 50)).toEqual([255, 0, 0, 255]);
+    expect(at(img, 16, 16)).toEqual(at(medallion("chest", iconSize), 16, 16));
   });
 });
 
 describe("dds", () => {
   it("compresses blocks close to the source", () => {
-    const img = iconImage("boss", iconSize);
+    const img = iconImage("boss", iconSize, red);
     const back = decodeDxt5(encodeDxt5(img), img.size);
     let sum = 0;
     for (let i = 0; i < back.length; i++) sum += Math.abs(back[i] - img.data[i]);
@@ -53,7 +62,7 @@ describe("dds", () => {
   });
 
   it("writes a DXT5 header with a full mip chain", () => {
-    const mips = mipChain(iconImage("chest", 64));
+    const mips = mipChain(medallion("chest", 64));
     expect(mips.map((m) => m.size)).toEqual([64, 32, 16, 8, 4, 2, 1]);
     const file = ddsFile(mips);
     expect(file.toString("latin1", 0, 4)).toBe("DDS ");
@@ -63,11 +72,21 @@ describe("dds", () => {
   });
 
   it("registers every category and the loot dot", () => {
-    const textures = iconTextures();
+    const textures = iconTextures(() => red);
     expect(textures.length).toBe(categoryRules.length + 1);
     const lsx = metadataLsx(textures);
     for (const r of categoryRules) expect(lsx).toContain(`value="Assets/BG3Atlas/${r.id}.png"`);
     expect(lsx).toContain('value="Assets/BG3Atlas/loot_dot.png"');
     expect(lsx).toContain(`id="mipcount" type="int8" value="${textures[0].mips}"`);
+  }, 20000);
+});
+
+describe("game art", () => {
+  it.each(categoryRules.map((r) => r.id).filter((id) => existsSync(unpackedPath(artSource(id)))))("%s decodes to a picture with a visible middle", (id) => {
+    const p = loadArt(id);
+    expect(p.data.length).toBe(p.width * p.height * 4);
+    let visible = 0;
+    for (let i = 3; i < p.data.length; i += 4) if (p.data[i] > 128) visible++;
+    expect(visible / (p.width * p.height)).toBeGreaterThan(0.1);
   });
 });
