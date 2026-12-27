@@ -505,7 +505,7 @@ describe("Detect.Add", () => {
 });
 
 describe("Label.Build", () => {
-  const text = '{ flagLocked = "locked", flagTrapped = "trapped", flagHidden = "hidden", flagStory = "story", flagFound = "found", rarity1 = "uncommon", rarity2 = "rare", rarity3 = "very rare", rarity4 = "legendary", lootInside = "Inside", lootCarried = "Carries", lootMaybe = "maybe" }';
+  const text = '{ flagLocked = "locked", flagTrapped = "trapped", flagHidden = "hidden", flagStory = "story", flagAppears = "appears", flagFound = "found", rarity1 = "uncommon", rarity2 = "rare", rarity3 = "very rare", rarity4 = "legendary", lootInside = "Inside", lootCarried = "Carries", lootMaybe = "maybe" }';
   const build = (pt: string, found = "false", lang = "en") => run(["Label.lua"], `BG3Atlas.Label.Build(${pt}, ${found}, ${text}, "${lang}")`);
 
   it("keeps plain names and flags as before", () => {
@@ -514,7 +514,13 @@ describe("Label.Build", () => {
   });
 
   it("notes origin story objects", () => {
-    expect(build('{ name = "Letter", nameRu = "Письмо", flags = 8 }')).toBe("Letter (story)");
+    expect(build('{ name = "Letter", nameRu = "Письмо", flags = 8, cat = "book" }')).toBe("Letter (story)");
+  });
+
+  it("does not call people, traps, doors and containers story items", () => {
+    for (const cat of ["trader", "boss", "trap", "locked_door", "lever", "chest", "container", "remains", "hidden_stash"]) {
+      expect(build(`{ name = "Glomp", nameRu = "Гломп", flags = 8, cat = "${cat}" }`)).toBe("Glomp (appears)");
+    }
   });
 
   it("adds the rarity of the item itself", () => {

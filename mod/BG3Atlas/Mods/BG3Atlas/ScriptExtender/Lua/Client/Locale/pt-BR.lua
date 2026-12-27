@@ -38,6 +38,7 @@ BG3Atlas.Locale.Add("pt-BR", {
     flagTrapped = "com armadilha",
     flagHidden = "oculto",
     flagStory = "item da história, pode estar em outro lugar",
+    flagAppears = "aparece durante a história",
     flagFound = "encontrado",
     chest = "Baús",
     container = "Barris e caixotes",
