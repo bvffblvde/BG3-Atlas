@@ -221,13 +221,12 @@ describe("Settings map style", () => {
 });
 
 describe("Settings fog look", () => {
-  it("keeps the fog solid in explored only mode and shows the clear map as an overlay on the surface", () => {
-    const look = (style: number, only: boolean, surface: boolean) => run(["Settings.lua"], `(function() local f, c = S.FogLook(${style}, ${only}, ${surface}) return f .. "/" .. c end)()`);
-    expect(look(2, true, true)).toBe("1/0.2");
-    expect(look(2, true, false)).toBe("1/0");
-    expect(look(2, false, true)).toBe("0.8/0");
-    expect(look(0, true, true)).toBe("1/0");
-    expect(look(1, false, true)).toBe("1/0");
+  it("makes the fog see-through only for the clear map with icons everywhere", () => {
+    const look = (style: number, only: boolean) => run(["Settings.lua"], `S.FogLook(${style}, ${only})`);
+    expect(look(2, false)).toBe("0.8");
+    expect(look(2, true)).toBe("1");
+    expect(look(0, false)).toBe("1");
+    expect(look(1, false)).toBe("1");
   });
 });
 

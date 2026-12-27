@@ -23,11 +23,7 @@ export function injectWorldMapLayer(xaml: string, snippet: string): string {
   const holderPart = xaml.slice(lineStart, holderClose).replace(/x:Name="(ShroudedRooms|SemiShroudedRooms|Shroud)"(?! IsHitTestVisible)/g, 'x:Name="$1" IsHitTestVisible="False"')
     .replace('x:Name="Shroud" IsHitTestVisible="False"', 'x:Name="Shroud" IsHitTestVisible="False" Opacity="{Binding DataContext.ShroudOpacity, ElementName=BG3A_Layer, FallbackValue=1}"')
     .replace(/GridOpacity="([0-9.]+)"/g, 'GridOpacity="{Binding DataContext.GridOpacity, ElementName=BG3A_Layer, FallbackValue=$1}"');
-  const map = xaml.slice(holder, holderClose).match(/<Rectangle x:Name="MapImageVT"[\s\S]*?<\/Rectangle>/)?.[0];
-  const clear = map
-    ? map.replace('x:Name="MapImageVT"', 'x:Name="BG3A_ClearMap" IsHitTestVisible="False"').replace(/ Opacity="[^"]*"/, ' Opacity="{Binding DataContext.ClearOpacity, ElementName=BG3A_Layer, FallbackValue=0}"') + eol
-    : "";
-  return xaml.slice(0, lineStart) + body + eol + holderPart + clear + xaml.slice(holderClose);
+  return xaml.slice(0, lineStart) + body + eol + holderPart + xaml.slice(holderClose);
 }
 
 export function injectBefore(xaml: string, anchor: string, snippet: string, marker: string): string {

@@ -98,7 +98,7 @@ Enable or disable the mod from the main menu, not while a save is loaded.
 | See a point's name | Hover the icon | Move the map cursor onto it, the name shows in the panel |
 | Mark or unmark as found | Hover the icon and press `F` | Move the map cursor onto it and press `RB` |
 | Explored only or everywhere | The button in the panel | `LB` |
-| Map style: default, no grid, clear | The button in the panel | `LT` |
+| Map style: default, no grid, clear (no grid, and the fog is see-through while icons show everywhere) | The button in the panel | `LT` |
 | Panel size, legend | The buttons under the categories | D-pad down past the categories, then the "On/off" button |
 | Search | Type in the search box | Not available |
 

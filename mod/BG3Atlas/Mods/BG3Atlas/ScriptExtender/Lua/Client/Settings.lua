@@ -212,14 +212,11 @@ function S.SetHideLegend(on, player)
     v.legendAuto = nil
 end
 
-function S.FogLook(style, fogOnly, surface)
-    if style ~= 2 then
-        return "1", "0"
+function S.FogLook(style, fogOnly)
+    if style == 2 and not fogOnly then
+        return tostring(S.ClearFogOpacity)
     end
-    if not fogOnly then
-        return tostring(S.ClearFogOpacity), "0"
-    end
-    return "1", surface and string.format("%.1f", 1 - S.ClearFogOpacity) or "0"
+    return "1"
 end
 
 function S.StyleOpacity(style, grid)

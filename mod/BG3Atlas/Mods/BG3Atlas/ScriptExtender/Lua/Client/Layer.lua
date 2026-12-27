@@ -55,7 +55,7 @@ local function register()
         Label = { Type = "String" },
         LabelSize = { Type = "Single" },
     })
-    local props = { Areas_hostile = { Type = "Collection" }, Areas_other = { Type = "Collection" }, Search = { Type = "Collection" }, LayerZ = { Type = "Int32" }, GridOpacity = { Type = "Single" }, ShroudOpacity = { Type = "Single" }, ClearOpacity = { Type = "Single" } }
+    local props = { Areas_hostile = { Type = "Collection" }, Areas_other = { Type = "Collection" }, Search = { Type = "Collection" }, LayerZ = { Type = "Int32" }, GridOpacity = { Type = "Single" }, ShroudOpacity = { Type = "Single" } }
     for _, cat in ipairs(Points.Categories) do
         props["Cat_" .. cat] = { Type = "Collection" }
         props["Found_" .. cat] = { Type = "Collection" }
@@ -906,10 +906,9 @@ function updatePlayer(found)
             local pid = entry.player or 1
             P.Set(shared, "LayerZ", Settings.FogOnly(pid) and 0 or 1)
             local grid = Settings.StyleOpacity(Settings.MapStyle(pid), Layer.GridOpacity)
-            local fog, clear = Settings.FogLook(Settings.MapStyle(pid), Settings.FogOnly(pid), viewKey:sub(-8) == "|surface")
+            local fog = Settings.FogLook(Settings.MapStyle(pid), Settings.FogOnly(pid))
             P.Set(shared, "GridOpacity", tonumber(grid))
             P.Set(shared, "ShroudOpacity", tonumber(fog))
-            P.Set(shared, "ClearOpacity", tonumber(clear))
             updateScale(entry, model)
             updateFilters(entry)
             updateLegend(entry, model, pid)
