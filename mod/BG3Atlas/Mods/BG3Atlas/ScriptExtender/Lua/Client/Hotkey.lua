@@ -11,6 +11,26 @@ Hotkey.PadFoundButton = "RightShoulder"
 Hotkey.PadFogButton = "LeftShoulder"
 Hotkey.GridAxis = "TriggerLeft"
 Hotkey.TriggerThreshold = 0.5
+Hotkey.StickThreshold = 0.25
+Hotkey.DPadWindowMs = 300
+Hotkey.LearnTicks = 5
+Hotkey.StickOwnerMs = 500
+Hotkey.RawButtons = {
+    A = 153,
+    B = 154,
+    X = 155,
+    Y = 156,
+    Back = 157,
+    Start = 159,
+    LeftStick = 160,
+    RightStick = 161,
+    LeftShoulder = 162,
+    RightShoulder = 163,
+    DPadUp = 164,
+    DPadDown = 165,
+    DPadLeft = 166,
+    DPadRight = 167,
+}
 
 local lastFound = -100000
 
@@ -27,11 +47,80 @@ function Hotkey.Fresh(seen, key, now)
     return true
 end
 
-function Hotkey.DevicePlayer(which, owners)
+function Hotkey.DevicePlayer(which, owners, learned)
     if type(which) ~= "number" or type(owners) ~= "table" then
         return nil
     end
-    return owners[Hotkey.ControllerBase + which]
+    return owners[learned and learned[which] or Hotkey.ControllerBase + which]
+end
+
+function Hotkey.Owners(lists, slots)
+    local out, taken = {}, {}
+    for player, ids in ipairs(lists) do
+        for _, id in ipairs(ids) do
+            out[id] = player
+            taken[player] = true
+        end
+    end
+    for id, player in pairs(slots) do
+        if not out[id] and not taken[player] then
+            out[id] = player
+        end
+    end
+    return out
+end
+
+function Hotkey.PressedDevice(down)
+    local found = nil
+    for id, on in pairs(down) do
+        if on then
+            if found then
+                return nil
+            end
+            found = id
+        end
+    end
+    return found
+end
+
+local sticks = {}
+local dpads = {}
+
+local function dpadOf(device)
+    dpads[device] = dpads[device] or { held = {}, last = -100000 }
+    return dpads[device]
+end
+
+function Hotkey.NoteStick(device, owner, axis, value)
+    if axis ~= "LeftX" and axis ~= "LeftY" then
+        return
+    end
+    local s = sticks[device] or {}
+    sticks[device] = s
+    s.owner = owner
+    s[axis] = value
+end
+
+function Hotkey.NoteDPad(device, button, down, now)
+    if button:sub(1, 4) ~= "DPad" then
+        return
+    end
+    local d = dpadOf(device)
+    d.held[button] = down or nil
+    d.last = now
+end
+
+function Hotkey.NavAllowed(player, now)
+    for device, s in pairs(sticks) do
+        local pushed = math.abs(s.LeftX or 0) >= Hotkey.StickThreshold or math.abs(s.LeftY or 0) >= Hotkey.StickThreshold
+        if pushed and (s.owner == nil or s.owner == (player or 1)) then
+            local d = dpadOf(device)
+            if next(d.held) == nil and now - d.last > Hotkey.DPadWindowMs then
+                return false
+            end
+        end
+    end
+    return true
 end
 
 Hotkey.PressWindowMs = 300
@@ -80,18 +169,62 @@ local function playerDevices()
         if not im then
             return nil
         end
-        local out = {}
+        local slots = {}
         for i = 1, 12 do
             local d = im.PerDeviceData[i]
             local id = d and tonumber(d.DeviceId)
             local idx = d and tonumber(d.InputPlayerIndex)
             if id and idx and idx >= 0 and idx < 4 then
-                out[id] = idx + 1
+                slots[id] = idx + 1
             end
         end
-        return out
+        local lists = {}
+        for p = 1, 4 do
+            lists[p] = {}
+            for _, d in pairs(im.InputScheme.DeviceLists[p] or {}) do
+                local id = tonumber(d)
+                if id and id >= Hotkey.ControllerBase then
+                    lists[p][#lists[p] + 1] = id
+                end
+            end
+        end
+        return Hotkey.Owners(lists, slots)
     end)
     return ok and owners or nil
+end
+
+local learned = {}
+
+local function readDown(raw)
+    local down = {}
+    for id, set in pairs(Ext.Input.GetInputManager().InputStates) do
+        local n = tonumber(tostring(id))
+        if n and n >= Hotkey.ControllerBase then
+            down[n] = set.Inputs[raw + 1].Value > 0.5
+        end
+    end
+    return down
+end
+
+local function learn(which, button, ticks)
+    local raw = Hotkey.RawButtons[button]
+    if not raw or type(which) ~= "number" or ticks <= 0 then
+        return
+    end
+    Ext.OnNextTick(function()
+        local ok, id = pcall(function()
+            return Hotkey.PressedDevice(readDown(raw))
+        end)
+        if not ok then
+            return
+        end
+        if not id then
+            learn(which, button, ticks - 1)
+        elseif learned[which] ~= id then
+            learned[which] = id
+            P.Log("pad " .. which .. " is game device " .. id)
+        end
+    end)
 end
 
 local dumped = false
@@ -141,7 +274,7 @@ end
 local function ownerOf(which)
     dumpInput()
     local ids = playerDevices()
-    local owner = Hotkey.DevicePlayer(tonumber(which), ids)
+    local owner = Hotkey.DevicePlayer(tonumber(which), ids, learned)
     local key = tostring(which) .. ">" .. tostring(owner)
     if not deviceLogged[key] then
         deviceLogged[key] = true
@@ -190,8 +323,12 @@ local swallowFogUp = {}
 
 Ext.Events.ControllerButtonInput:Subscribe(function(e)
     local button = P.Str(e.Button)
-    if P.Str(e.Event) == "KeyDown" then
-        Hotkey.NotePress(ownerOf(e.DeviceId), Ext.Timer.MonotonicTime())
+    local pressedAt = Ext.Timer.MonotonicTime()
+    local isDown = P.Str(e.Event) == "KeyDown"
+    Hotkey.NoteDPad(tostring(e.DeviceId), button, isDown, pressedAt)
+    if isDown then
+        Hotkey.NotePress(ownerOf(e.DeviceId), pressedAt)
+        learn(tonumber(e.DeviceId), button, Hotkey.LearnTicks)
     end
     if button ~= Hotkey.PadFogButton and button ~= Hotkey.PadFoundButton then
         return
@@ -240,9 +377,25 @@ Ext.Events.ControllerButtonInput:Subscribe(function(e)
 end)
 
 local triggerDown = {}
+local stickOwners = {}
+
+local function stickOwner(device, which)
+    local now = Ext.Timer.MonotonicTime()
+    local s = stickOwners[device]
+    if not s or now - s.at >= Hotkey.StickOwnerMs then
+        s = { at = now, owner = ownerOf(which) }
+        stickOwners[device] = s
+    end
+    return s.owner
+end
 
 Ext.Events.ControllerAxisInput:Subscribe(function(e)
     local axis = P.Str(e.Axis)
+    if axis == "LeftX" or axis == "LeftY" then
+        local device = tostring(e.DeviceId)
+        Hotkey.NoteStick(device, stickOwner(device, e.DeviceId), axis, tonumber(e.Value) or 0)
+        return
+    end
     if axis ~= Hotkey.GridAxis then
         return
     end

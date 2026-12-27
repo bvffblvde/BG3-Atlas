@@ -173,6 +173,8 @@ end
 
 local commandSeen = {}
 
+local navCommands = { PadPrev = true, PadNext = true, PadUp = true, PadDown = true }
+
 local function guarded(vm, player, name, fn)
     P.Handle(vm, name, function(a, b)
         local key = name .. "@" .. tostring(player or 1)
@@ -182,6 +184,9 @@ local function guarded(vm, player, name, fn)
         local H = BG3Atlas.Hotkey
         local now = Ext.Timer.MonotonicTime()
         if H and not H.AllowFor(player, now) then
+            return
+        end
+        if H and navCommands[name] and not H.NavAllowed(player, now) then
             return
         end
         if H and not H.Fresh(commandSeen, key, now) then

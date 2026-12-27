@@ -11,6 +11,7 @@ Detect.NearRadius = 40
 Detect.StatsMs = 60000
 Detect.StepRadius = 1.5
 Detect.StepHeight = 2
+Detect.GoneMs = 10000
 
 local itemCategories = {
     weapon_unique = true,
@@ -57,6 +58,7 @@ local queueMap = nil
 local cursor = 1
 local seenInWorld = {}
 local seenFull = {}
+local missingSince = {}
 local running = false
 local stats = {}
 local lastStats = nil
@@ -146,6 +148,22 @@ local function mark(entry, reason)
     P.Log("auto found " .. entry.cat .. " " .. P.Str(entry.name) .. " (" .. reason .. ")")
 end
 
+local function goneForGood(entry, near, entity)
+    if entry.cat ~= "trap" or ((entry.flags or 0) & noted) ~= 0 then
+        return false
+    end
+    if entity then
+        missingSince[entry.id] = nil
+        return false
+    end
+    if not near then
+        return false
+    end
+    local now = Ext.Timer.MonotonicTime()
+    missingSince[entry.id] = missingSince[entry.id] or now
+    return now - missingSince[entry.id] >= Detect.GoneMs
+end
+
 local function check(entry, near)
     if Found.IsFound(entry.id) or Found.IsBlocked(entry.id) then
         return
@@ -157,6 +175,10 @@ local function check(entry, near)
     end
     if not entity then
         stats.missing = stats.missing + 1
+    end
+    if goneForGood(entry, near, entity) then
+        mark(entry, "gone from world")
+        return
     end
     if entity and placed[entry.cat] and ((entry.flags or 0) & noted) == 0 then
         local off = P.Get(entity, "OffStage") ~= nil
@@ -259,6 +281,7 @@ local function step()
             cursor = 1
             seenInWorld = {}
             seenFull = {}
+            missingSince = {}
         end
         local pos = BG3Atlas.Layer.PlayerPos()
         if pos then
@@ -305,6 +328,7 @@ end
 Ext.Events.SessionLoaded:Subscribe(function()
     seenInWorld = {}
     seenFull = {}
+    missingSince = {}
     queue = nil
     queueMap = nil
     Detect.Start()

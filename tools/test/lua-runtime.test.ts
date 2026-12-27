@@ -389,6 +389,58 @@ describe("Hotkey.DevicePlayer", () => {
     expect(call(5, "{ [3] = 2, [4] = 1 }")).toBe("nil");
     expect(call(0, "nil")).toBe("nil");
   });
+
+  it("uses the learned device after the pad reconnects with a new number", () => {
+    const expr = "tostring(BG3Atlas.Hotkey.DevicePlayer(2, { [3] = 2, [4] = 1 }, { [2] = 4 }))";
+    expect(run(["Hotkey.lua"], expr, hotkeyStubs)).toBe("1");
+  });
+});
+
+describe("Hotkey.Owners", () => {
+  const call = (lists: string, slots: string) => run(["Hotkey.lua"], `(function() local o = BG3Atlas.Hotkey.Owners(${lists}, ${slots}) return tostring(o[3]) .. "," .. tostring(o[4]) end)()`, hotkeyStubs);
+
+  it("trusts the input scheme when the device slots disagree after a second player joins", () => {
+    expect(call("{ { 3 }, { 4 } }", "{ [3] = 2, [4] = 1 }")).toBe("1,2");
+    expect(call("{ { 4 }, { 3 } }", "{ [3] = 1, [4] = 2 }")).toBe("2,1");
+  });
+
+  it("falls back to the device slots for pads the scheme does not list", () => {
+    expect(call("{ {}, {} }", "{ [3] = 2, [4] = 1 }")).toBe("2,1");
+    expect(call("{ { 3 }, {} }", "{ [3] = 1, [4] = 2 }")).toBe("1,2");
+    expect(call("{ { 4 }, {} }", "{ [3] = 1, [4] = 2 }")).toBe("nil,1");
+  });
+});
+
+describe("Hotkey.PressedDevice", () => {
+  const call = (list: string) => run(["Hotkey.lua"], `tostring(BG3Atlas.Hotkey.PressedDevice(${list}))`, hotkeyStubs);
+
+  it("names the device only when exactly one holds the button", () => {
+    expect(call("{ [3] = false, [4] = true }")).toBe("4");
+    expect(call("{ [3] = true, [4] = true }")).toBe("nil");
+    expect(call("{ [3] = false, [4] = false }")).toBe("nil");
+  });
+});
+
+describe("Hotkey.NavAllowed", () => {
+  const call = (steps: string, player: number, now: number) => run(["Hotkey.lua"], `(function() local H = BG3Atlas.Hotkey ${steps} return tostring(H.NavAllowed(${player}, ${now})) end)()`, hotkeyStubs);
+
+  it("ignores panel moves made by the left stick that drives the map cursor", () => {
+    expect(call('H.NoteStick("0", 1, "LeftY", 0.9)', 1, 1000)).toBe("false");
+    expect(call('H.NoteStick("0", 1, "LeftX", -0.9)', 1, 1000)).toBe("false");
+    expect(call('H.NoteStick("0", 1, "LeftY", 0.9) H.NoteStick("0", 1, "LeftY", 0)', 1, 1000)).toBe("true");
+    expect(call('H.NoteStick("0", 1, "RightY", 0.9)', 1, 1000)).toBe("true");
+  });
+
+  it("lets the D-pad through even while the stick is pushed", () => {
+    expect(call('H.NoteStick("0", 1, "LeftY", 0.9) H.NoteDPad("0", "DPadDown", true, 900)', 1, 5000)).toBe("true");
+    expect(call('H.NoteStick("0", 1, "LeftY", 0.9) H.NoteDPad("0", "DPadDown", true, 900) H.NoteDPad("0", "DPadDown", false, 950)', 1, 1000)).toBe("true");
+    expect(call('H.NoteStick("0", 1, "LeftY", 0.9) H.NoteDPad("0", "DPadDown", true, 900) H.NoteDPad("0", "DPadDown", false, 950)', 1, 5000)).toBe("false");
+  });
+
+  it("does not let one player's stick block the other player", () => {
+    expect(call('H.NoteStick("1", 2, "LeftY", 0.9)', 1, 1000)).toBe("true");
+    expect(call('H.NoteStick("1", 2, "LeftY", 0.9)', 2, 1000)).toBe("false");
+  });
 });
 
 describe("Hotkey.AllowFor", () => {
@@ -838,6 +890,34 @@ Ext.Entity = { Get = function(id) return { Transform = {}, HasOpened = id == "ol
   it("marks containers, stashes and doors the game remembers as opened", () => {
     for (const cat of ["chest", "container", "hidden_stash", "locked_door", "trap"]) expect(check("old", cat)).toBe("old");
     expect(check("new", "chest")).toBe("");
+  });
+});
+
+describe("Detect.Check trap gone", () => {
+  const stub = `
+local found, now, entity = {}, 0, nil
+BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring }
+BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function() return false end, SetFound = function(id) found[#found + 1] = id end }
+BG3Atlas.Points = { SetOffstage = function() return false end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+Ext.Timer = { MonotonicTime = function() return now end }
+Ext.Entity = { Get = function() return entity end }
+`;
+  const check = (steps: string, cat = "trap", flags = 0) => run(["Detect.lua"], `(function() local function at(t, near, e) now = t entity = e BG3Atlas.Detect.Check({ id = "x", cat = "${cat}", map = "M", x = 0, y = 0, name = "n", flags = ${flags} }, near) end ${steps} return table.concat(found, ",") end)()`, stub);
+
+  it("marks a trap whose object stays missing near the party", () => {
+    expect(check("at(0, true) at(5000, true)")).toBe("");
+    expect(check("at(0, true) at(11000, true)")).toBe("x");
+  });
+
+  it("starts over when the object shows up again", () => {
+    expect(check("at(0, true) at(5000, true, { Transform = {} }) at(11000, true)")).toBe("");
+  });
+
+  it("leaves far traps, story traps and other categories alone", () => {
+    expect(check("at(0, false) at(11000, false)")).toBe("");
+    expect(check("at(0, true) at(11000, true)", "trap", 4)).toBe("");
+    expect(check("at(0, true) at(11000, true)", "lever")).toBe("");
   });
 });
 
