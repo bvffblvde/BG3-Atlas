@@ -129,7 +129,8 @@ describe("image registry", () => {
 });
 
 describe("game art", () => {
-  it.each(categoryRules.map((r) => r.id).filter((id) => existsSync(unpackedPath(artSource(id)))))("%s decodes to a picture with a visible middle", (id) => {
+  const ids = categoryRules.map((r) => r.id);
+  it.skipIf(!ids.every((id) => existsSync(unpackedPath(artSource(id))))).each(ids)("%s decodes to a picture with a visible middle", (id) => {
     const p = loadArt(id);
     expect(p.data.length).toBe(p.width * p.height * 4);
     let visible = 0;
