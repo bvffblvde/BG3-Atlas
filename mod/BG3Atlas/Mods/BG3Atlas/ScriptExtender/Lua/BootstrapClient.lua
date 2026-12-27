@@ -4,9 +4,10 @@ Ext.Require("Shared/Owner.lua")
 Ext.Require("Client/Probe.lua")
 Ext.Require("Client/World.lua")
 Ext.Require("Client/Locale.lua")
-Ext.Require("Client/Locale/en.lua")
-Ext.Require("Client/Locale/ru.lua")
-Ext.Require("Client/Locale/pt-BR.lua")
+for _, code in ipairs(BG3Atlas.Locale.Codes) do
+    Ext.Require("Client/Locale/" .. code .. ".lua")
+end
+Ext.Require("Client/Names.lua")
 Ext.Require("Client/Settings.lua")
 Ext.Require("Client/Points.lua")
 Ext.Require("Client/Live.lua")

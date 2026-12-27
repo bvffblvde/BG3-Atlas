@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Loca, parseLoca } from "../lib/loca.ts";
+import { Loca, NameHandles, parseLoca } from "../lib/loca.ts";
 
 const en = parseLoca(`<?xml version="1.0" encoding="utf-8"?>
 <contentList>
@@ -32,5 +32,16 @@ describe("loca", () => {
   it("returns undefined for unknown handles", () => {
     expect(loca.text("hNONE", "en")).toBeUndefined();
     expect(loca.text(undefined, "ru")).toBeUndefined();
+  });
+});
+
+describe("NameHandles", () => {
+  it("keeps the key used most often for a name that several objects share", () => {
+    const names = new NameHandles();
+    names.add("Chest", "body");
+    names.add("Chest", "box");
+    names.add("Chest", "box");
+    names.add("Barrel", "b");
+    expect(JSON.stringify(names)).toBe('{"Barrel":"b","Chest":"box"}');
   });
 });

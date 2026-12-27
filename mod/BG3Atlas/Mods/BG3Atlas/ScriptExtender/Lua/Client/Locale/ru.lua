@@ -43,6 +43,10 @@ BG3Atlas.Locale.Add("ru", {
     flagStory = "сюжетный предмет, может быть в другом месте",
     flagAppears = "появляется по сюжету",
     flagFound = "найдено",
+    plainTrap = "Ловушка",
+    plainLever = "Механизм",
+    plainStash = "Тайник",
+    plainNote = "Записка",
     chest = "Сундуки",
     container = "Бочки и ящики",
     remains = "Останки",
@@ -65,4 +69,4 @@ BG3Atlas.Locale.Add("ru", {
     quest_npc = "Персонажи",
     boss = "Боссы",
     animal = "Животные",
-}, "Рунные круги")
+}, "Russian", "Рунные круги")

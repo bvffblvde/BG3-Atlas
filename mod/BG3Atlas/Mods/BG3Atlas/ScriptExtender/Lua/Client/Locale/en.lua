@@ -43,6 +43,10 @@ BG3Atlas.Locale.Add("en", {
     flagStory = "story item, may be elsewhere",
     flagAppears = "appears during the story",
     flagFound = "found",
+    plainTrap = "Trap",
+    plainLever = "Mechanism",
+    plainStash = "Hidden spot",
+    plainNote = "Note",
     chest = "Chests",
     container = "Barrels and crates",
     remains = "Remains",
@@ -65,4 +69,4 @@ BG3Atlas.Locale.Add("en", {
     quest_npc = "Characters",
     boss = "Bosses",
     animal = "Animals",
-}, "Waypoint")
+}, "English", "Waypoint")

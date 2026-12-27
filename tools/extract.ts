@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from "node:path";
 import { repoRoot } from "./lib/game.ts";
 import { groupLevels, readGroup } from "./lib/level.ts";
-import { Loca, parseLoca } from "./lib/loca.ts";
+import { Loca, NameHandles, parseLoca } from "./lib/loca.ts";
 import { readLsxFile } from "./lib/lsx.ts";
 import { mapGroups } from "./lib/maps.ts";
 import { buildPoint, buildReport, dedupePoints, surfaceWaypoints, type ExtractContext, type Point, type ReportEntry } from "./lib/points.ts";
@@ -63,6 +63,7 @@ const factionFiles = (name: string) => publicFiles("Factions", (n) => n === name
 const heroFaction = readFactions(factionFiles("Factions.lsx").flat()).find((x) => x.name === "Hero Player1")?.id ?? "";
 const factions = new FactionIndex(readFactions(factionFiles("Factions.lsx").flat()), readRelations(factionFiles("Relations.lsx").flat()), heroFaction);
 const fights: Fight[] = [];
+const names = new NameHandles();
 const statNames = new Map<string, string>();
 for (const t of templates.all()) {
   const stat = t.attrs.Stats;
@@ -74,7 +75,12 @@ const loot: LootSources = {
   tableItems: (table) => treasure.items(table),
   rarity: (stat) => stats.get(stat)?.data.Rarity,
   type: (stat) => stats.get(stat)?.type,
-  name: (stat, lang) => loca.text(statNames.get(stat), lang) ?? undefined,
+  name: (stat, lang) => {
+    const handle = statNames.get(stat);
+    const text = loca.text(handle, lang);
+    if (text && handle && lang === "en") names.add(text, handle);
+    return text;
+  },
 };
 console.log(`waypoints: ${waypoints.size}`);
 console.log(`loaded data in ${Date.now() - t0} ms: ${tagNames.size} tags`);
@@ -88,7 +94,7 @@ for (const group of mapGroups) {
   }
   const levels = groupLevels(lsx, templates, group);
   const submaps = loadSubmaps(lsx, levels);
-  const ctx: ExtractContext = { templates, stats, loca, tagNames, waypoints, map: group.main, submaps, loot, equipment: (set) => equipment.items(set) };
+  const ctx: ExtractContext = { templates, stats, loca, tagNames, waypoints, map: group.main, submaps, loot, names, equipment: (set) => equipment.items(set) };
   const objects = readGroup(lsx, templates, group);
   objectCount += objects.length;
   let mapPoints = 0;
@@ -133,6 +139,7 @@ const report = buildReport(entries);
 
 mkdirSync(dataDir, { recursive: true });
 writeFileSync(path.join(dataDir, "points.json"), JSON.stringify(points, null, 1));
+writeFileSync(path.join(dataDir, "names.json"), JSON.stringify(names, null, 1));
 writeFileSync(path.join(dataDir, "report.json"), JSON.stringify(report, null, 2));
 writeFileSync(path.join(dataDir, "fights.json"), JSON.stringify(fights, null, 1));
 console.log(`fights ${fights.length}, hostile ${fights.filter((x) => x.hostile).length}`);

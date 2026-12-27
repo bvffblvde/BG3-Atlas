@@ -21,7 +21,9 @@ function Search.Lower(s)
     s = s:gsub("\208([\160-\175])", function(c)
         return "\209" .. string.char(c:byte() - 32)
     end)
-    s = s:gsub("\208\129", "\209\145")
+    s = s:gsub("\208([\128-\143])", function(c)
+        return "\209" .. string.char(c:byte() + 16)
+    end)
     return s
 end
 
@@ -32,6 +34,23 @@ local folds = {
     ["\195\178"] = "o", ["\195\179"] = "o", ["\195\180"] = "o", ["\195\181"] = "o", ["\195\182"] = "o",
     ["\195\185"] = "u", ["\195\186"] = "u", ["\195\187"] = "u", ["\195\188"] = "u", ["\195\189"] = "y", ["\195\191"] = "y",
     ["\209\145"] = "\208\181",
+    ["Ą"] = "a", ["ą"] = "a", ["Ă"] = "a", ["ă"] = "a",
+    ["Ć"] = "c", ["ć"] = "c", ["Č"] = "c", ["č"] = "c",
+    ["Ď"] = "d", ["ď"] = "d", ["Đ"] = "d", ["đ"] = "d",
+    ["Ę"] = "e", ["ę"] = "e", ["Ě"] = "e", ["ě"] = "e",
+    ["Ğ"] = "g", ["ğ"] = "g",
+    ["İ"] = "i", ["ı"] = "i",
+    ["Ł"] = "l", ["ł"] = "l", ["Ľ"] = "l", ["ľ"] = "l",
+    ["Ń"] = "n", ["ń"] = "n", ["Ň"] = "n", ["ň"] = "n",
+    ["Ő"] = "o", ["ő"] = "o",
+    ["Ř"] = "r", ["ř"] = "r",
+    ["Ś"] = "s", ["ś"] = "s", ["Ş"] = "s", ["ş"] = "s", ["Š"] = "s", ["š"] = "s",
+    ["Ť"] = "t", ["ť"] = "t", ["Ţ"] = "t", ["ţ"] = "t",
+    ["Ů"] = "u", ["ů"] = "u", ["Ű"] = "u", ["ű"] = "u",
+    ["Ź"] = "z", ["ź"] = "z", ["Ż"] = "z", ["ż"] = "z", ["Ž"] = "z", ["ž"] = "z",
+    ["Œ"] = "oe", ["œ"] = "oe",
+    ["ß"] = "ss",
+    ["Ґ"] = "г", ["ґ"] = "г",
 }
 
 function Search.Fold(s)
@@ -39,7 +58,7 @@ function Search.Fold(s)
     s = s:gsub("\195[\128-\158]", function(c)
         return "\195" .. string.char(c:byte(2) + 32)
     end)
-    return (s:gsub("[\195\209][\128-\191]", function(c)
+    return (s:gsub("[\195-\197\209\210][\128-\191]", function(c)
         return folds[c] or c
     end))
 end
@@ -50,7 +69,7 @@ local function buildIndex()
     index = {}
     for _, list in pairs(Points.ByCategory()) do
         for _, pt in ipairs(list) do
-            index[#index + 1] = { pt = pt, text = Search.Fold((pt.name or "") .. "\n" .. (pt.nameRu or "")) }
+            index[#index + 1] = { pt = pt, text = Search.Fold(table.concat({ pt.name or "", pt.nameRu or "", BG3Atlas.Names.Local(pt.name, pt.nameRu, Settings.Language()) or "" }, "\n")) }
         end
     end
 end

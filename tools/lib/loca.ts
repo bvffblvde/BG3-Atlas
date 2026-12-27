@@ -27,3 +27,18 @@ export class Loca {
     return e ? e : undefined;
   }
 }
+
+export class NameHandles {
+  private readonly seen = new Map<string, Map<string, number>>();
+
+  add(name: string, handle: string): void {
+    const handles = this.seen.get(name) ?? new Map<string, number>();
+    handles.set(handle, (handles.get(handle) ?? 0) + 1);
+    this.seen.set(name, handles);
+  }
+
+  toJSON(): Record<string, string> {
+    const best = (h: Map<string, number>) => [...h].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+    return Object.fromEntries([...this.seen].sort((a, b) => a[0].localeCompare(b[0])).map(([name, h]) => [name, best(h)]));
+  }
+}

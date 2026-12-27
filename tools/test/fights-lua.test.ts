@@ -102,7 +102,7 @@ describe("ServerFights.Check", () => {
 
 const client = `
 rebuilt = 0
-BG3Atlas = { Points = { Maps = { "M" } }, Probe = { Log = function() end, Str = tostring },
+BG3Atlas = { Names = { Lines = function(en) return en end }, Points = { Maps = { "M" } }, Probe = { Log = function() end, Str = tostring },
   Layer = { PlayerMap = function() return "M" end, RequestRebuild = function() rebuilt = rebuilt + 1 end } }
 Ext = { Require = function() return { { "f1", 1, 1, 9, "Gnoll", "Гнолл" }, { "f2", 1, 1, 9, "Gnoll", "Гнолл" } } end,
   RegisterNetListener = function() end, Events = { SessionLoaded = { Subscribe = function() end } } }

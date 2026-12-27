@@ -43,6 +43,10 @@ BG3Atlas.Locale.Add("pt-BR", {
     flagStory = "item da história, pode estar em outro lugar",
     flagAppears = "aparece durante a história",
     flagFound = "encontrado",
+    plainTrap = "Armadilha",
+    plainLever = "Mecanismo",
+    plainStash = "Esconderijo",
+    plainNote = "Nota",
     chest = "Baús",
     container = "Barris e caixotes",
     remains = "Restos mortais",
@@ -65,4 +69,4 @@ BG3Atlas.Locale.Add("pt-BR", {
     quest_npc = "Personagens",
     boss = "Chefes",
     animal = "Animais",
-}, "Pontos de Rota")
+}, "BrazilianPortuguese", "Pontos de Rota")

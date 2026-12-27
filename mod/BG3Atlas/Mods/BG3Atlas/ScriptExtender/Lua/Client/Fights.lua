@@ -43,7 +43,7 @@ function Fights.Shade(row)
 end
 
 function Fights.Label(row, text, lang)
-    local list = lang == "ru" and row[6] or row[5]
+    local list = BG3Atlas.Names.Lines(row[5], row[6], lang)
     local label = text.fightTitle
     local notes = {}
     if row[8] and row[8] > 0 then

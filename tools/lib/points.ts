@@ -1,6 +1,6 @@
 import { categorize, flags, isInteresting, type CategoryId, type CategoryInput, type Flag } from "../categories.ts";
 import type { RawObject } from "./level.ts";
-import type { Loca } from "./loca.ts";
+import type { Loca, NameHandles } from "./loca.ts";
 import { lootFor, rarityCode, type LootItem, type LootSources } from "./loot.ts";
 import type { TreasureItem } from "./treasure.ts";
 import type { StatsIndex } from "./stats.ts";
@@ -36,6 +36,7 @@ export interface ExtractContext {
   submaps: Submap[];
   loot?: LootSources;
   equipment?: (set: string) => TreasureItem[];
+  names?: NameHandles;
 }
 
 export interface PointResult {
@@ -88,7 +89,10 @@ export function displayName(obj: RawObject, input: CategoryInput, ctx: ExtractCo
   const handles = category === "waypoint" ? [ctx.waypoints.nameHandle(obj.id), waypointNameHandle] : [obj.attrs.DisplayName, input.attrs.DisplayName];
   for (const h of handles) {
     const t = ctx.loca.text(h, lang);
-    if (t) return t;
+    if (t) {
+      if (h && lang === "en") ctx.names?.add(t, h);
+      return t;
+    }
   }
   return input.templateNames[0] || obj.name;
 }

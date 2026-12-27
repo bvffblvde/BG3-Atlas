@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { repoRoot } from "../lib/game.ts";
@@ -10,7 +10,7 @@ const luaDir = path.join(repoRoot, "mod", "BG3Atlas", "Mods", "BG3Atlas", "Scrip
 
 const stubs = `
 BG3Atlas = { Points = { ByCategory = function() return {} end, Base = function(id) return id end }, Settings = { Language = function() return "ru" end }, Live = { Entity = function(id) return Ext.Entity.Get(id) end, Point = function(id) return id end } }
-Ext = { Json = { Parse = function() error("bad json") end }, IO = {} }
+Ext = { Require = function() return {} end, Loca = { GetTranslatedString = function() return "" end }, Json = { Parse = function() error("bad json") end }, IO = {} }
 `;
 
 function run(files: string[], expr: string, prelude = ""): string {
@@ -25,17 +25,17 @@ function run(files: string[], expr: string, prelude = ""): string {
 
 describe("Search.Lower", () => {
   it("lowercases latin and cyrillic including Ё", () => {
-    expect(run(["Search.lua"], 'Search.Lower("Everburn ЁЛКА Привет АЯ")')).toBe("everburn ёлка привет ая");
+    expect(run(["Names.lua", "Search.lua"], 'Search.Lower("Everburn ЁЛКА Привет АЯ")')).toBe("everburn ёлка привет ая");
   });
 
   it("leaves lowercase text unchanged", () => {
-    expect(run(["Search.lua"], 'Search.Lower("сундук ёж")')).toBe("сундук ёж");
+    expect(run(["Names.lua", "Search.lua"], 'Search.Lower("сундук ёж")')).toBe("сундук ёж");
   });
 });
 
 describe("Search.Show", () => {
   const points = 'BG3Atlas.Points.ByCategory = function() return { key = { { name = "Rusty Key", map = "A" }, { name = "Iron Key", map = "B" }, { name = "Key", map = "B" }, { name = "Book", map = "B" } } } end Search.Set("key")';
-  const show = (map: string, more = "") => run(["Search.lua"], `(function() ${points} ${more} local r = Search.Show(function(pt) return pt.map == "${map}" end) return #r .. " " .. Search.Hint() end)()`, 'BG3Atlas.Locale = { Text = function() return { searchHint = "search", searchNone = "none" } end }\n');
+  const show = (map: string, more = "") => run(["Names.lua", "Search.lua"], `(function() ${points} ${more} local r = Search.Show(function(pt) return pt.map == "${map}" end) return #r .. " " .. Search.Hint() end)()`, 'BG3Atlas.Locale = { Text = function() return { searchHint = "search", searchNone = "none" } end }\n');
 
   it("finds and counts only what is on the open map", () => {
     expect(show("A")).toBe("1 1");
@@ -49,21 +49,29 @@ describe("Search.Show", () => {
 });
 
 describe("Search.Fold", () => {
+  it("knows the letters of the other languages of the game", () => {
+    expect(run(["Names.lua", "Search.lua"], 'Search.Fold("ŻÓŁĆ Łuk Ęą ŞİĞ ılık Größe Œuvre")')).toBe("zolc luk ea sig ilik grosse oeuvre");
+    expect(run(["Names.lua", "Search.lua"], 'Search.Fold("ЇЖАК Єдиний ІСКРА Ґанок")')).toBe("їжак єдиний іскра ганок");
+    expect(run(["Names.lua", "Search.lua"], 'Search.Fold("木箱 상자 宝箱")')).toBe("木箱 상자 宝箱");
+  });
+
   it("drops latin diacritics and folds yo for matching", () => {
-    expect(run(["Search.lua"], 'Search.Fold("Chá AÇÃO Élan ÜBER Ёлка")')).toBe("cha acao elan uber елка");
+    expect(run(["Names.lua", "Search.lua"], 'Search.Fold("Chá AÇÃO Élan ÜBER Ёлка")')).toBe("cha acao elan uber елка");
   });
 });
 
-const localeFiles = ["Locale.lua", "Locale/en.lua", "Locale/ru.lua", "Locale/pt-BR.lua"];
+const localeCodes = readdirSync(path.join(luaDir, "Locale")).map((f) => f.replace(".lua", ""));
+const localeFiles = ["Locale.lua", ...localeCodes.map((c) => `Locale/${c}.lua`)];
 
 describe("Fog button", () => {
   it("names the current state like the other buttons in every language", () => {
-    for (const lang of ["en", "ru", "pt-BR"]) {
+    for (const lang of localeCodes) {
       const text = (key: string) => run(localeFiles, `BG3Atlas.Locale.Text("${lang}").${key}`);
       const [explored, everywhere] = [text("fogOn"), text("fogOff")];
-      expect(explored).toContain(": ");
-      expect(everywhere).toContain(": ");
-      expect(explored.split(": ")[0]).toBe(everywhere.split(": ")[0]);
+      const colon = /: |：/;
+      expect(explored).toMatch(colon);
+      expect(everywhere).toMatch(colon);
+      expect(explored.split(colon)[0]).toBe(everywhere.split(colon)[0]);
       expect(explored).not.toBe(everywhere);
     }
     expect(run(localeFiles, 'BG3Atlas.Locale.Text("en").fogOn')).toBe("Icons: explored only");
@@ -85,6 +93,32 @@ describe("Locale", () => {
     expect(run(localeFiles, 'BG3Atlas.Locale.Detect(" PONTOS DE ROTA ")')).toBe("pt-BR");
   });
 
+  it("has every language the game offers and loads each file", () => {
+    const names = ["English", "Russian", "Ukrainian", "German", "French", "Italian", "Spanish", "LatinSpanish", "BrazilianPortuguese", "Polish", "Turkish", "Japanese", "Korean", "Chinese", "ChineseTraditional"];
+    const codes = names.map((n) => run(localeFiles, `tostring(BG3Atlas.Locale.FromGame('<attribute id="MapKey" value="Language" type="22" />\\n<attribute id="Value" value="${n}" type="20" />'))`));
+    expect(codes).toEqual(["en", "ru", "uk", "de", "fr", "it", "es", "es-419", "pt-BR", "pl", "tr", "ja", "ko", "zh-CN", "zh-TW"]);
+    expect([...codes].sort()).toEqual([...localeCodes].sort());
+    expect(run(localeFiles, 'table.concat(BG3Atlas.Locale.Codes, ",")').split(",").sort()).toEqual([...localeCodes].sort());
+  });
+
+  it("does not guess a language from a settings file it cannot read", () => {
+    expect(run(localeFiles, `tostring(BG3Atlas.Locale.FromGame('<attribute id="Value" value="Klingon" type="20" />'))`)).toBe("nil");
+    expect(run(localeFiles, 'tostring(BG3Atlas.Locale.FromGame(nil)) .. tostring(BG3Atlas.Locale.FromGame(""))')).toBe("nilnil");
+  });
+
+  it("keeps the number placeholders and short button texts in every language", () => {
+    for (const code of localeCodes) {
+      const pairs = run(localeFiles, `(function() local out = {} for k, v in pairs(BG3Atlas.Locale.Raw()["${code}"]) do out[#out + 1] = k .. "=" .. v end return table.concat(out, "\\n") end)()`).split("\n");
+      const text = new Map(pairs.map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
+      for (const [k, v] of text) {
+        expect((v.match(/%/g) ?? []).length, `${code} ${k}`).toBe(["above", "below", "fightMore"].includes(k) ? 1 : 0);
+        expect(v, `${code} ${k}`).not.toMatch(/[\u2013\u2014]/);
+        if (/^(found\d|fights\d|fogO|mapStyle|panelSize|legend)/.test(k)) expect(v.length, `${code} ${k}`).toBeLessThanOrEqual(24);
+      }
+      for (const k of ["above", "below", "fightMore"]) expect(text.get(k)).toContain("%d");
+    }
+  });
+
   it("falls back to English for missing keys and unknown languages", () => {
     expect(run(localeFiles, 'BG3Atlas.Locale.Text("ru").chest')).toBe("Сундуки");
     expect(run(localeFiles, 'BG3Atlas.Locale.Text("xx").chest')).toBe("Chests");
@@ -103,6 +137,47 @@ describe("Locale", () => {
       return table.concat(bad, ",")
     end)()`;
     expect(run(localeFiles, expr)).toBe("");
+  });
+});
+
+describe("Settings.Language", () => {
+  const probe = 'Ext.Loca = { GetTranslatedString = function() return "Рунные круги" end }\nBG3Atlas.Probe = { Log = function() end }\n';
+  const language = (file: string) => run([...localeFiles, "Settings.lua"], "S.Language()", `${probe}Ext.IO.LoadFile = function(name, where) if name == "Localization/language.lsx" and where == "data" then ${file} end end\n`);
+
+  it("reads the language the game is set to", () => {
+    expect(language(`return '<attribute id="Value" value="German" type="20" />'`)).toBe("de");
+  });
+
+  it("falls back to the probe text when the file is missing or broken", () => {
+    expect(language("return nil")).toBe("ru");
+    expect(language('error("no file")')).toBe("ru");
+  });
+});
+
+describe("Names.Local", () => {
+  const stub = `Ext.Require = function() return { ["Wooden Barrel"] = "h1", ["Lost"] = "h2", ["Goblin"] = "h3" } end
+Ext.Loca = { GetTranslatedString = function(h) return ({ h1 = "Holzfass", h3 = "Kobold" })[h] or "" end }
+BG3Atlas.Locale = { Text = function() return { plainTrap = "Falle" } end }
+`;
+  const local = (expr: string) => run(["Names.lua"], `BG3Atlas.Names.${expr}`, stub);
+
+  it("takes the name from the running game and falls back to English", () => {
+    expect(local('Local("Wooden Barrel", "Бочка", "de")')).toBe("Holzfass");
+    expect(local('Local("Lost", "Потеря", "de")')).toBe("Lost");
+    expect(local('Local("Unknown", "Неизвестно", "de")')).toBe("Unknown");
+  });
+
+  it("keeps the names of the data for Russian", () => {
+    expect(local('Local("Wooden Barrel", "Бочка", "ru")')).toBe("Бочка");
+  });
+
+  it("translates the plain words the mod uses for objects without a name", () => {
+    expect(local('Local("Trap", "Ловушка", "de")')).toBe("Falle");
+  });
+
+  it("translates a list line by line and keeps the counts", () => {
+    expect(local('Lines("Goblin ×3\\nUnknown", "Гоблин ×3", "de")')).toBe("Kobold ×3\nUnknown");
+    expect(local('Lines("Goblin ×3", "Гоблин ×3", "ru")')).toBe("Гоблин ×3");
   });
 });
 
@@ -712,7 +787,7 @@ describe("Detect.Add", () => {
 
 describe("Label.Build", () => {
   const text = '{ flagLocked = "locked", flagTrapped = "trapped", flagHidden = "hidden", flagStory = "story", flagAppears = "appears", flagFound = "found", rarity1 = "uncommon", rarity2 = "rare", rarity3 = "very rare", rarity4 = "legendary", lootInside = "Inside", lootCarried = "Carries", lootMaybe = "maybe", heldBy = "Where" }';
-  const build = (pt: string, found = "false", lang = "en") => run(["Label.lua"], `BG3Atlas.Label.Build(${pt}, ${found}, ${text}, "${lang}")`);
+  const build = (pt: string, found = "false", lang = "en") => run(["Names.lua", "Label.lua"], `BG3Atlas.Label.Build(${pt}, ${found}, ${text}, "${lang}")`);
 
   it("keeps plain names and flags as before", () => {
     expect(build('{ name = "Chest", nameRu = "Сундук", flags = 1 }', "true")).toBe("Chest (locked, found)");
@@ -724,7 +799,7 @@ describe("Label.Build", () => {
   });
 
   it("tells how much higher or lower a point of a building lies", () => {
-    const at = (pt: string, h: string) => run(["Label.lua"], `BG3Atlas.Label.Build(${pt}, false, { above = "Up %d", below = "Down %d" }, "en", ${h})`);
+    const at = (pt: string, h: string) => run(["Names.lua", "Label.lua"], `BG3Atlas.Label.Build(${pt}, false, { above = "Up %d", below = "Down %d" }, "en", ${h})`);
     const boss = '{ name = "Zhalk", flags = 0, cat = "boss", h = 17, submap = "Nautiloid", floor = 1 }';
     expect(at(boss, "9.7")).toBe("Zhalk\nUp 7");
     expect(at(boss, "30")).toBe("Zhalk\nDown 13");
@@ -932,7 +1007,7 @@ describe("Fights.Ring", () => {
 describe("Fights.Label", () => {
   const stub = "BG3Atlas.Points = { Maps = {} }\nExt.RegisterNetListener = function() end\nExt.Require = function() return {} end\nExt.Timer = { WaitFor = function() end }\nExt.Events = { SessionLoaded = { Subscribe = function() end } }\n";
   const text = '{ fightTitle = "Fight", fightLevel = "level", fightAmbush = "ambush", fightMore = "and %d more" }';
-  const label = (row: string, lang = "en") => run(["Fights.lua"], `BG3Atlas.Fights.Label(${row}, ${text}, "${lang}")`, stub);
+  const label = (row: string, lang = "en") => run(["Names.lua", "Fights.lua"], `BG3Atlas.Fights.Label(${row}, ${text}, "${lang}")`, stub);
 
   it("puts a title with level and ambush on the first line and one kind per line below", () => {
     expect(label('{ "g", 1, 2, 10, "Gnoll ×3\\nHyena ×2", "Гнолл ×3\\nГиена ×2", true, 5, true, nil, nil, {}, 0 }')).toBe("Fight (level 5, ambush)\nGnoll ×3\nHyena ×2");

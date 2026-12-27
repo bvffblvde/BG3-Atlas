@@ -19,8 +19,7 @@ function Label.Height(pt, playerHeight, text)
 end
 
 function Label.Build(pt, found, text, lang, playerHeight)
-    local ru = lang == "ru"
-    local name = ru and pt.nameRu or pt.name
+    local name = BG3Atlas.Names.Local(pt.name, pt.nameRu, lang)
     local extra = {}
     if pt.rarity and pt.rarity > 0 then
         extra[#extra + 1] = text["rarity" .. pt.rarity]
@@ -48,7 +47,7 @@ function Label.Build(pt, found, text, lang, playerHeight)
             if not l[4] then
                 notes[#notes + 1] = text.lootMaybe
             end
-            inside[#inside + 1] = (ru and l[2] or l[1]) .. " (" .. table.concat(notes, ", ") .. ")"
+            inside[#inside + 1] = BG3Atlas.Names.Local(l[1], l[2], lang) .. " (" .. table.concat(notes, ", ") .. ")"
         end
         local header = carriers[pt.cat] and text.lootCarried or text.lootInside
         label = label .. "\n" .. header .. ": " .. table.concat(inside, ", ")

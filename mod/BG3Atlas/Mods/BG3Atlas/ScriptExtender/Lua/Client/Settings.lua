@@ -243,11 +243,9 @@ function S.Language()
     local ok, text = pcall(function()
         return Ext.Loca.GetTranslatedString("h2020fdf6g224eg40cfg80ecg91fed5d32d11")
     end)
-    if state.language then
-        lang = state.language
-    else
-        lang = BG3Atlas.Locale.Detect(ok and text or nil)
-    end
-    BG3Atlas.Probe.Log("language " .. lang .. " (probe text: " .. tostring(ok and text or nil) .. ", forced: " .. tostring(state.language) .. ")")
+    local read, file = pcall(Ext.IO.LoadFile, "Localization/language.lsx", "data")
+    local set = read and BG3Atlas.Locale.FromGame(file) or nil
+    lang = state.language or set or BG3Atlas.Locale.Detect(ok and text or nil)
+    BG3Atlas.Probe.Log("language " .. lang .. " (probe text: " .. tostring(ok and text or nil) .. ", game setting: " .. tostring(set) .. ", forced: " .. tostring(state.language) .. ")")
     return lang
 end

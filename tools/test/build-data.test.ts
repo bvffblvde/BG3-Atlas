@@ -55,6 +55,13 @@ describe("buildData", () => {
     expect(warnings.join(" ")).toContain("SCL_Main_A");
   });
 
+  it("writes the keys of the names it uses and nothing else", () => {
+    const { lsx, points, stage } = setup();
+    writeFileSync(path.join(path.dirname(points), "names.json"), JSON.stringify({ Trap: "h1", Chest: "h2", Unused: "h3" }));
+    buildData({ pointsFile: points, lsxRoot: lsx, stageDir: stage });
+    expect(readFileSync(path.join(dataDir(stage), "Names.lua"), "utf8")).toBe('return {\n["Chest"]="h2",\n["Trap"]="h1"\n}\n');
+  });
+
   it("fails with a hint when points.json is missing", () => {
     const { lsx, stage } = setup();
     expect(() => buildData({ pointsFile: path.join(stage, "nope.json"), lsxRoot: lsx, stageDir: stage })).toThrow(/npm run extract/);
