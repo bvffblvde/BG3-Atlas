@@ -61,7 +61,7 @@ BG3Atlas.Locale.Add("zh-CN", {
     valuable = "贵重物品",
     notable = "特殊物品",
     trap = "陷阱",
-    hidden_stash = "隐藏藏匿点",
+    hidden_stash = "藏匿点",
     lever = "拉杆和按钮",
     locked_door = "上锁的门",
     waypoint = "传送点",

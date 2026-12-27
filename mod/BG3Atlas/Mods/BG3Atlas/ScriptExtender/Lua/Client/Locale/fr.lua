@@ -48,7 +48,7 @@ BG3Atlas.Locale.Add("fr", {
     plainStash = "Cachette",
     plainNote = "Note",
     chest = "Coffres",
-    container = "Tonneaux et caisses",
+    container = "Fûts et caisses",
     remains = "Dépouilles",
     fallen = "Morts au combat",
     weapon_unique = "Armes",

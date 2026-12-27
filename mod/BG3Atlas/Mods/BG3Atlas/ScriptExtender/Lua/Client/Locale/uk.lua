@@ -59,7 +59,7 @@ BG3Atlas.Locale.Add("uk", {
     key = "Ключі",
     ingredient = "Інгредієнти",
     valuable = "Коштовності",
-    notable = "Особливі предмети",
+    notable = "Примітні речі",
     trap = "Пастки",
     hidden_stash = "Схованки",
     lever = "Важелі та кнопки",

@@ -62,7 +62,7 @@ BG3Atlas.Locale.Add("pl", {
     notable = "Ważne przedmioty",
     trap = "Pułapki",
     hidden_stash = "Skrytki",
-    lever = "Dźwignie i przyciski",
+    lever = "Dźwignie i guziki",
     locked_door = "Zamknięte drzwi",
     waypoint = "Punkty podróży",
     trader = "Handlarze",
