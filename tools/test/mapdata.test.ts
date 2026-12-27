@@ -73,8 +73,8 @@ describe("pointsLua", () => {
   });
 
   it("keeps every point with its submap and floor", () => {
-    expect(lua).toMatch(/\{"surface","chest",1412\.35,491\.57,.*,5,nil,nil,0,nil\}/);
-    expect(lua).toMatch(/\{"below","chest",1412\.35,491\.57,.*,0,"Underdark",2,0,nil\}/);
+    expect(lua).toMatch(/\{"surface","chest",1412\.35,491\.57,.*,5,nil,nil,0,nil,\d+\}/);
+    expect(lua).toMatch(/\{"below","chest",1412\.35,491\.57,.*,0,"Underdark",2,0,nil,\d+\}/);
   });
 
   it("ends with a closed table", () => {
@@ -82,9 +82,15 @@ describe("pointsLua", () => {
   });
 });
 
+describe("pointsLua height", () => {
+  it("ends each row with the height of the point in whole meters", () => {
+    expect(pointsLua([point({ id: "h", pos: { x: 0, y: 17.34, z: 0 } })], origin)).toContain(",0,nil,17}");
+  });
+});
+
 describe("pointsLua story flag", () => {
   it("writes the story flag as bit 8", () => {
-    expect(pointsLua([point({ id: "s", flags: ["story"] })], origin)).toContain(',8,nil,nil,0,nil}');
+    expect(pointsLua([point({ id: "s", flags: ["story"] })], origin)).toContain(',8,nil,nil,0,nil,');
   });
 });
 
@@ -99,8 +105,8 @@ describe("pointsLua rarity and loot", () => {
 
   it("writes the rarity code and a loot list of name, Russian name, rarity and sure", () => {
     expect(() => luaparse.parse(lua, { luaVersion: "5.3" })).not.toThrow();
-    expect(lua).toContain(",nil,nil,3,nil}");
-    expect(lua).toContain(',nil,nil,0,{{"Sword \\"A\\"","Меч",2,true},{"Axe","Топор",1,false}}}');
+    expect(lua).toContain(",nil,nil,3,nil,");
+    expect(lua).toContain(',nil,nil,0,{{"Sword \\"A\\"","Меч",2,true},{"Axe","Топор",1,false}},');
   });
 });
 
@@ -113,7 +119,7 @@ describe("pointsLua with overlapping flat floors", () => {
 
   it("writes every floor as a list", () => {
     expect(() => luaparse.parse(lua, { luaVersion: "5.3" })).not.toThrow();
-    expect(lua).toContain(',"Keep",{1,2},0,nil}');
+    expect(lua).toContain(',"Keep",{1,2},0,nil,');
   });
 });
 

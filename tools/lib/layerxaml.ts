@@ -6,6 +6,16 @@ export function iconSource(name: string): string {
   return `pack://application:,,,/Core;component/Assets/BG3Atlas/${name}.png`;
 }
 
+export const cardArt = "Assets/ContextMenu/contextMenu_bg";
+
+function card(indent: number): string[] {
+  return [
+    `${pad(indent)}<ls:LSNineSliceImage ImageSource="pack://application:,,,/Core;component/${cardArt}.png" Slices="42" MinHeight="86">`,
+    `${pad(indent + 4)}<TextBlock Margin="28,18,34,18" VerticalAlignment="Center" Text="{Binding Label}" FontSize="{Binding LabelSize}" Foreground="#FFF2DDA0"/>`,
+    `${pad(indent)}</ls:LSNineSliceImage>`,
+  ];
+}
+
 function pointsControl(id: CategoryId, kind: "Cat" | "Found"): string {
   const scale = "{Binding MinWidth, RelativeSource={RelativeSource AncestorType=ls:LSWorldMap}}";
   const dim = kind === "Found" ? ' Opacity="0.45"' : "";
@@ -31,9 +41,7 @@ function pointsControl(id: CategoryId, kind: "Cat" | "Found"): string {
     `${pad(56)}<ToolTip Placement="Right" HorizontalOffset="6">`,
     `${pad(60)}<ToolTip.Template>`,
     `${pad(64)}<ControlTemplate TargetType="ToolTip">`,
-    `${pad(68)}<Border Background="#F01A1208" BorderBrush="#FF8C7346" BorderThickness="1" Padding="14,8,14,9">`,
-    `${pad(72)}<TextBlock Text="{Binding Label}" FontSize="{Binding LabelSize}" Foreground="#FFF2DDA0"/>`,
-    `${pad(68)}</Border>`,
+    ...card(68),
     `${pad(64)}</ControlTemplate>`,
     `${pad(60)}</ToolTip.Template>`,
     `${pad(56)}</ToolTip>`,
@@ -46,9 +54,7 @@ function pointsControl(id: CategoryId, kind: "Cat" | "Found"): string {
   ].join("\n");
 }
 
-const fightGlyph = "M6.5,17.5 L15.5,8.5 M8.5,8.5 L17.5,17.5 M14,7 L17,7 L17,10 M7,7 L10,7 M7,7 L7,10";
-
-function areasControl(kind: "hostile" | "other", fill: string, stroke: string, rim: string): string {
+function areasControl(kind: "hostile" | "other"): string {
   const scale = "{Binding MinWidth, RelativeSource={RelativeSource AncestorType=ls:LSWorldMap}}";
   return [
     `${pad(32)}<ItemsControl x:Name="BG3A_Areas_${kind}" ItemsSource="{Binding Areas_${kind}}">`,
@@ -59,8 +65,8 @@ function areasControl(kind: "hostile" | "other", fill: string, stroke: string, r
     `${pad(36)}</ItemsControl.ItemsPanel>`,
     `${pad(36)}<ItemsControl.ItemTemplate>`,
     `${pad(40)}<DataTemplate>`,
-    `${pad(44)}<Canvas>`,
-    `${pad(48)}<Ellipse Canvas.Left="{Binding Left}" Canvas.Top="{Binding Top}" Width="{Binding Size}" Height="{Binding Size}" Fill="${fill}" Stroke="${stroke}" StrokeThickness="0.8" IsHitTestVisible="False"/>`,
+    `${pad(44)}<Canvas Opacity="{Binding Shade}">`,
+    `${pad(48)}<Image Canvas.Left="{Binding Left}" Canvas.Top="{Binding Top}" Width="{Binding Size}" Height="{Binding Size}" Source="{Binding Ring}" Stretch="Fill" IsHitTestVisible="False"/>`,
     `${pad(48)}<Canvas>`,
     `${pad(52)}<Canvas.RenderTransform>`,
     `${pad(56)}<TransformGroup>`,
@@ -74,15 +80,12 @@ function areasControl(kind: "hostile" | "other", fill: string, stroke: string, r
     `${pad(60)}<ToolTip Placement="Right" HorizontalOffset="6">`,
     `${pad(64)}<ToolTip.Template>`,
     `${pad(68)}<ControlTemplate TargetType="ToolTip">`,
-    `${pad(72)}<Border Background="#F01A1208" BorderBrush="#FF8C7346" BorderThickness="1" Padding="14,8,14,9">`,
-    `${pad(76)}<TextBlock Text="{Binding Label}" FontSize="{Binding LabelSize}" Foreground="#FFF2DDA0"/>`,
-    `${pad(72)}</Border>`,
+    ...card(72),
     `${pad(68)}</ControlTemplate>`,
     `${pad(64)}</ToolTip.Template>`,
     `${pad(60)}</ToolTip>`,
     `${pad(56)}</Canvas.ToolTip>`,
-    `${pad(56)}<Ellipse Width="24" Height="24" Fill="#EB1A1208" Stroke="${rim}" StrokeThickness="2.2"/>`,
-    `${pad(56)}<Path Data="${fightGlyph}" Stroke="#FFF2DDA0" StrokeThickness="1.7"/>`,
+    `${pad(56)}<Image Width="24" Height="24" Source="{Binding Icon}" IsHitTestVisible="False"/>`,
     `${pad(52)}</Canvas>`,
     `${pad(48)}</Canvas>`,
     `${pad(44)}</Canvas>`,
@@ -128,8 +131,8 @@ export function layerXaml(): string {
     `${pad(40)}<MatrixTransform Matrix="{Binding ProjectionMatrix,RelativeSource={RelativeSource AncestorType=ls:LSWorldMap}}" />`,
     `${pad(36)}</TransformGroup>`,
     `${pad(32)}</Grid.RenderTransform>`,
-    areasControl("other", "#24B8A57A", "#99B8A57A", "#FFB8A57A"),
-    areasControl("hostile", "#30D0402F", "#C0E05040", "#FFE05040"),
+    areasControl("other"),
+    areasControl("hostile"),
     ...categoryRules.map((r) => pointsControl(r.id, "Found")),
     ...categoryRules.map((r) => pointsControl(r.id, "Cat")),
     searchControl(),

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { categoryArt, categoryColors } from "../../mod/xaml/icons.ts";
+import { categoryArt, categoryColors, fightArt, fightLook, type FightKind } from "../../mod/xaml/icons.ts";
 import { categoryRules, type CategoryId } from "../categories.ts";
 import { decodeBc7Dds, type Picture } from "./bc7.ts";
 import { ensureUnpacked, type ThemeSource } from "./themes.ts";
@@ -8,6 +8,8 @@ export type Bitmap = { size: number; data: Uint8Array };
 export type IconTexture = { name: string; size: number; dds: Buffer };
 
 export const iconSize = 64;
+export const ringSize = 256;
+export const ringPart = 0.86;
 
 type Rgb = [number, number, number];
 
@@ -41,8 +43,12 @@ function discs(size: number, list: { r: number; color: (x: number, y: number) =>
 }
 
 export function medallion(id: CategoryId, size: number): Bitmap {
-  const rim = rgb(categoryColors[id].rim);
-  const back = rgb(categoryArt[id].back);
+  return medal(categoryColors[id].rim, categoryArt[id].back, size);
+}
+
+function medal(rimColor: string, backColor: string, size: number): Bitmap {
+  const rim = rgb(rimColor);
+  const back = rgb(backColor);
   const light = blend(rim, [255, 255, 255], 0.6);
   const dark = blend(rim, [20, 10, 4], 0.5);
   const lit = blend(back, rim, 0.45);
@@ -99,8 +105,12 @@ export function placePicture(target: Bitmap, picture: Picture, percent: number, 
   }
 }
 
+export function artFile(file: string): ThemeSource {
+  return { pak: "Game", file: `Public/Game/GUI/Assets/${file}.DDS` };
+}
+
 export function artSource(id: CategoryId): ThemeSource {
-  return { pak: "Game", file: `Public/Game/GUI/Assets/${categoryArt[id].file}.DDS` };
+  return artFile(categoryArt[id].file);
 }
 
 export function loadArt(id: CategoryId): Picture {
@@ -111,6 +121,61 @@ export function iconImage(id: CategoryId, size: number, picture: Picture): Bitma
   const image = medallion(id, size);
   placePicture(image, picture, categoryArt[id].size, 41);
   return image;
+}
+
+export function mirrored(picture: Picture): Picture {
+  const { width, height } = picture;
+  const data = new Uint8Array(picture.data.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const from = (y * width + width - 1 - x) * 4;
+      data.set(picture.data.subarray(from, from + 4), (y * width + x) * 4);
+    }
+  }
+  return { ...picture, data };
+}
+
+export function fightIcon(kind: FightKind, size: number, sword: Picture): Bitmap {
+  const image = medal(fightLook[kind].rim, fightLook[kind].back, size);
+  placePicture(image, sword, fightArt.size, 41);
+  placePicture(image, mirrored(sword), fightArt.size, 41);
+  return image;
+}
+
+export function fightRing(kind: FightKind, size: number): Bitmap {
+  const look = fightLook[kind];
+  const line = rgb(look.line);
+  const glow = rgb(look.glow);
+  const data = new Uint8Array(size * size * 4);
+  const half = size / 2;
+  const soft = (distance: number) => Math.min(1, Math.max(0, 0.5 - distance * half));
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const px = (x + 0.5 - half) / half;
+      const py = (y + 0.5 - half) / half;
+      const d = Math.hypot(px, py);
+      const along = Math.max(Math.abs(px), Math.abs(py));
+      const across = Math.min(Math.abs(px), Math.abs(py));
+      const spike = across / 0.045 + Math.abs(along - ringPart) / 0.12 - 1;
+      const inside = soft(d - ringPart);
+      const layers: [Rgb, number][] = [
+        [glow, inside * (look.fill + (1 - look.fill) * look.glowPower * Math.max(0, 1 - (ringPart - d) / 0.16) ** 2)],
+        [outline, 0.7 * soft(Math.abs(d - ringPart) - 0.026)],
+        [line, soft(Math.abs(d - ringPart) - 0.011)],
+        [outline, 0.7 * soft((spike - 0.45) * 0.045)],
+        [line, soft(spike * 0.045)],
+      ];
+      let color: Rgb = [0, 0, 0];
+      let alpha = 0;
+      for (const [c, a] of layers) {
+        const next = a + alpha * (1 - a);
+        if (next > 0) color = color.map((v, i) => (c[i] * a + v * alpha * (1 - a)) / next) as Rgb;
+        alpha = next;
+      }
+      data.set([...color.map(Math.round), Math.round(alpha * 255)], (y * size + x) * 4);
+    }
+  }
+  return { size, data };
 }
 
 const to565 = (c: number[]) => (Math.round((c[0] * 31) / 255) << 11) | (Math.round((c[1] * 63) / 255) << 5) | Math.round((c[2] * 31) / 255);
@@ -222,6 +287,14 @@ export function ddsFile(image: Bitmap): Buffer {
   head.write("DXT5", 84, "latin1");
   head.writeUInt32LE(0x1000, 108);
   return Buffer.concat([head, blocks]);
+}
+
+export function fightTextures(load: () => Picture = () => decodeBc7Dds(readFileSync(ensureUnpacked(artFile(fightArt.file))))): IconTexture[] {
+  const sword = load();
+  return (Object.keys(fightLook) as FightKind[]).flatMap((kind) => [
+    { name: `fight_${kind}`, size: iconSize, dds: ddsFile(fightIcon(kind, iconSize, sword)) },
+    { name: `ring_${kind}`, size: ringSize, dds: ddsFile(fightRing(kind, ringSize)) },
+  ]);
 }
 
 export function iconTextures(load: (id: CategoryId) => Picture = loadArt): IconTexture[] {

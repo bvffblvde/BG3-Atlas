@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { XMLValidator } from "fast-xml-parser";
 import { describe, expect, it } from "vitest";
 import { categoryRules } from "../categories.ts";
-import { padHintBar, panelStateMachine, panelWidget, panelXaml } from "../lib/panelxaml.ts";
+import { padHintBar, panelArt, panelStateMachine, panelWidget, panelWidth, panelXaml } from "../lib/panelxaml.ts";
 import { injectBefore } from "../lib/xaml-patch.ts";
 
 const ids = categoryRules.map((r) => r.id);
@@ -48,8 +48,14 @@ describe("panelXaml", () => {
 
   it("scales the whole panel through a named viewbox bound to the panel width", () => {
     expect(xaml).toMatch(/<Viewbox x:Name="BG3A_Panel" Margin="60,444,0,0"[^>]*Width="\{Binding PanelWidth, FallbackValue=0\}"[^>]*Stretch="Uniform"/);
-    expect(xaml).toMatch(/<Border x:Name="BG3A_PanelBox"[^>]*Width="680"/);
+    expect(xaml).toContain(`<Grid x:Name="BG3A_PanelBox" Width="${panelWidth}"`);
+    expect(readFileSync("mod/BG3Atlas/Mods/BG3Atlas/ScriptExtender/Lua/Client/Panel.lua", "utf8")).toMatch(new RegExp(`Panel\\.BaseWidth = ${panelWidth}\\r?\\n`));
     expect(xaml.indexOf('x:Name="BG3A_Panel"')).toBeLessThan(xaml.indexOf('x:Name="BG3A_PanelBox"'));
+  });
+
+  it("is dressed in the pictures of the game itself", () => {
+    for (const file of Object.values(panelArt)) expect(xaml).toContain(`<ImageBrush ImageSource="pack://application:,,,/Core;component/Assets/${file}.png" Stretch="Fill"/>`);
+    expect(xaml).not.toContain("Sel_");
   });
 
   it("tells mouse players how to mark a point by hand", () => {

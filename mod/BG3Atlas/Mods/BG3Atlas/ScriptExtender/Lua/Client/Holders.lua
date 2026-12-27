@@ -61,7 +61,7 @@ local function arrive(pt, map, x, y, z)
         return false
     end
     local building, floor = BG3Atlas.Submaps.Assign(map, x, y, z)
-    local copy = { id = id, x = lx, y = ly, name = pt.name, nameRu = pt.nameRu, flags = 0, submap = building, floor = floor, rarity = 0, cat = pt.cat, map = map }
+    local copy = { id = id, x = lx, y = ly, name = pt.name, nameRu = pt.nameRu, flags = 0, submap = building, floor = floor, h = y, rarity = 0, cat = pt.cat, map = map }
     if not Points.AddDynamic(pt.cat, copy) then
         return false
     end

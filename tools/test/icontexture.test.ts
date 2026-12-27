@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { categoryArt } from "../../mod/xaml/icons.ts";
 import { categoryRules } from "../categories.ts";
 import type { Picture } from "../lib/bc7.ts";
-import { artSource, checkRegistry, ddsFile, decodeDxt5, encodeDxt5, iconImage, iconSize, iconTextures, loadArt, lootImage, medallion, metadataLsx, placePicture } from "../lib/icontexture.ts";
+import { artSource, checkRegistry, ddsFile, decodeDxt5, encodeDxt5, iconImage, iconSize, iconTextures, loadArt, lootImage, medallion, metadataLsx, placePicture, fightRing, fightTextures, mirrored, ringPart, ringSize } from "../lib/icontexture.ts";
 import { unpackedPath } from "../lib/themes.ts";
 
 const at = (img: { size: number; data: Uint8Array }, x: number, y: number) => {
@@ -87,6 +87,33 @@ describe("dds", () => {
     const lsx = metadataLsx(textures);
     for (const r of categoryRules) for (const name of [r.id, `${r.id}_loot`]) expect(lsx).toContain(`value="Assets/BG3Atlas/${name}.png"`);
     expect(lsx).toContain(`id="mipcount" type="int8" value="1"`);
+  }, 20000);
+});
+
+describe("fight pictures", () => {
+  const alpha = (b: { size: number; data: Uint8Array }, x: number, y: number) => b.data[(Math.floor(y * b.size) * b.size + Math.floor(x * b.size)) * 4 + 3];
+
+  it("draws a ring that leaves the map visible inside and nothing outside", () => {
+    for (const kind of ["hostile", "other"] as const) {
+      const ring = fightRing(kind, ringSize);
+      const edge = 0.5 + ringPart / 2;
+      expect(alpha(ring, edge, 0.56)).toBeLessThan(alpha(ring, edge, 0.5) + 1);
+      expect(alpha(ring, 0.5 + (ringPart / 2) * Math.SQRT1_2, 0.5 + (ringPart / 2) * Math.SQRT1_2)).toBeGreaterThan(200);
+      expect(alpha(ring, 0.5, 0.5)).toBeGreaterThan(0);
+      expect(alpha(ring, 0.5, 0.5)).toBeLessThan(60);
+      expect(alpha(ring, 0.02, 0.02)).toBe(0);
+    }
+  });
+
+  it("crosses the sword with its mirror image", () => {
+    const row = new Uint8Array(12);
+    row.set([1, 2, 3, 4], 0);
+    row.set([9, 9, 9, 9], 8);
+    expect([...mirrored({ width: 3, height: 1, data: row }).data]).toEqual([9, 9, 9, 9, 0, 0, 0, 0, 1, 2, 3, 4]);
+  });
+
+  it("makes an icon and a ring for hostile and other groups", () => {
+    expect(fightTextures(() => red).map((t) => `${t.name} ${t.size}`)).toEqual(["fight_hostile 64", "ring_hostile 256", "fight_other 64", "ring_other 256"]);
   }, 20000);
 });
 

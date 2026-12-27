@@ -44,7 +44,8 @@ describe("layerXaml", () => {
 
   it("makes icons clickable with a tooltip, dims found ones, keeps the empty layer transparent to the mouse", () => {
     expect(xaml).not.toContain("Command=");
-    expect(xaml.split('<TextBlock Text="{Binding Label}" FontSize="{Binding LabelSize}"').length - 1).toBe(ids.length * 2 + 2);
+    expect(xaml.split('<ls:LSNineSliceImage ImageSource="pack://application:,,,/Core;component/Assets/ContextMenu/contextMenu_bg.png"').length - 1).toBe(ids.length * 2 + 2);
+    expect(xaml.split('Text="{Binding Label}" FontSize="{Binding LabelSize}"').length - 1).toBe(ids.length * 2 + 2);
     expect(xaml.split("<ToolTip.Template>").length - 1).toBe(ids.length * 2 + 2);
     expect(xaml.split('<ToolTip Placement="Right" HorizontalOffset="6">').length - 1).toBe(ids.length * 2 + 2);
     expect(xaml).not.toContain("LSTooltip");
@@ -76,7 +77,7 @@ describe("layerXaml", () => {
       expect(xaml).toContain(`x:Name="BG3A_Areas_${kind}" ItemsSource="{Binding Areas_${kind}}"`);
       expect(xaml.indexOf(`BG3A_Areas_${kind}`)).toBeLessThan(xaml.indexOf("BG3A_Found_"));
     }
-    expect(xaml).toMatch(/<Ellipse Canvas.Left="{Binding Left}" Canvas.Top="{Binding Top}" Width="{Binding Size}" Height="{Binding Size}"[^>]*IsHitTestVisible="False"/);
+    expect(xaml.split('<Image Canvas.Left="{Binding Left}" Canvas.Top="{Binding Top}" Width="{Binding Size}" Height="{Binding Size}" Source="{Binding Ring}" Stretch="Fill" IsHitTestVisible="False"/>').length - 1).toBe(2);
     expect(xaml.split("<ToolTip.Template>").length - 1).toBe(ids.length * 2 + 2);
   });
 

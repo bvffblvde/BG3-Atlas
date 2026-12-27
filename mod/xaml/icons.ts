@@ -66,6 +66,15 @@ export const categoryIcons: Record<CategoryId, { group: IconGroup; glyph: string
   },
 };
 
+export type FightKind = "hostile" | "other";
+
+export const fightLook: Record<FightKind, { rim: string; back: string; line: string; glow: string; glowPower: number; fill: number }> = {
+  hostile: { rim: "#D63A2A", back: "#4A0C0C", line: "#E2B268", glow: "#DC321E", glowPower: 0.6, fill: 0.1 },
+  other: { rim: "#968C78", back: "#28241E", line: "#B0A692", glow: "#BEAA82", glowPower: 0.35, fill: 0.08 },
+};
+
+export const fightArt = { file: "ControllerUIIcons/items_png/Item_WPN_HUM_Longsword_Deathknight", size: 84 };
+
 export const categoryArt: Record<CategoryId, { file: string; size: number; back: string }> = {
   trader: { file: "Map/ico_trader_d", size: 80, back: "#3A2410" },
   boss: { file: "ControllerUIIcons/items_png/Item_DEC_Dungeon_Skeleton_Skull_A", size: 80, back: "#400C10" },

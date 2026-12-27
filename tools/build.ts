@@ -10,7 +10,7 @@ import { readLsxFile } from "./lib/lsx.ts";
 import { loadSubmaps } from "./lib/submaps.ts";
 import { TemplateIndex } from "./lib/templates.ts";
 import { panelStateMachine, panelWidget } from "./lib/panelxaml.ts";
-import { checkRegistry, iconTextures, metadataLsx } from "./lib/icontexture.ts";
+import { checkRegistry, fightTextures, iconTextures, metadataLsx } from "./lib/icontexture.ts";
 import { ensureUnpacked, patchTheme, worldMapThemes } from "./lib/themes.ts";
 
 const source = path.join(repoRoot, "mod", "BG3Atlas");
@@ -56,7 +56,7 @@ if (!process.argv.includes("--no-panel")) {
   console.log("generated panel widgets");
 }
 
-const textures = iconTextures();
+const textures = [...iconTextures(), ...fightTextures()];
 mkdirSync(path.join(gui, "Assets", "BG3Atlas"), { recursive: true });
 for (const t of textures) writeFileSync(path.join(gui, "Assets", "BG3Atlas", `${t.name}.DDS`), t.dds);
 const metadata = path.join(repoRoot, "work", "build", "metadata.lsx");

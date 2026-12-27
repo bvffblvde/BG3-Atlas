@@ -28,11 +28,12 @@ function Place.Put(pt, x, y, z, dx, dy)
         return false, false
     end
     lx, ly = lx + (dx or 0), ly + (dy or 0)
+    if not originals[pt] then
+        originals[pt] = { x = pt.x, y = pt.y, h = pt.h, submap = pt.submap, floor = pt.floor }
+    end
+    pt.h = y
     if (lx - pt.x) ^ 2 + (ly - pt.y) ^ 2 <= Place.MinMove ^ 2 then
         return false, false
-    end
-    if not originals[pt] then
-        originals[pt] = { x = pt.x, y = pt.y, submap = pt.submap, floor = pt.floor }
     end
     pt.x, pt.y = lx, ly
     BG3Atlas.Layer.MovePoint(pt)
@@ -48,7 +49,7 @@ end
 
 function Place.Reset()
     for pt, was in pairs(originals) do
-        pt.x, pt.y, pt.submap, pt.floor = was.x, was.y, was.submap, was.floor
+        pt.x, pt.y, pt.h, pt.submap, pt.floor = was.x, was.y, was.h, was.submap, was.floor
         pt._keys = nil
         BG3Atlas.Layer.MovePoint(pt)
     end

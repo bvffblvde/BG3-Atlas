@@ -50,3 +50,17 @@ function Guard.Due(state, now, ms)
     state.last = now
     return true
 end
+
+function Guard.Overdue(state, missing, now, ms)
+    if not missing then
+        state.missing = nil
+        state.told = nil
+        return false
+    end
+    state.missing = state.missing or now
+    if state.told or now - state.missing < ms then
+        return false
+    end
+    state.told = true
+    return true
+end

@@ -4,10 +4,11 @@ local Settings = BG3Atlas.Settings
 local Search = {}
 BG3Atlas.Search = Search
 
-Search.MaxResults = 80
+Search.MaxResults = 300
 Search.MinLength = 2
 
 local query = ""
+local matches = {}
 local results = {}
 local total = 0
 local version = 0
@@ -60,6 +61,7 @@ function Search.Set(text)
         return
     end
     query = text
+    matches = {}
     results = {}
     total = 0
     local needle = Search.Fold(text):gsub("^%s+", ""):gsub("%s+$", "")
@@ -69,10 +71,7 @@ function Search.Set(text)
         end
         for _, entry in ipairs(index) do
             if entry.text:find(needle, 1, true) then
-                total = total + 1
-                if #results < Search.MaxResults then
-                    results[#results + 1] = entry.pt
-                end
+                matches[#matches + 1] = entry.pt
             end
         end
     end
@@ -83,7 +82,17 @@ function Search.Query()
     return query
 end
 
-function Search.Results()
+function Search.Show(visible)
+    results = {}
+    total = 0
+    for _, pt in ipairs(matches) do
+        if visible(pt) then
+            total = total + 1
+            if total <= Search.MaxResults then
+                results[total] = pt
+            end
+        end
+    end
     return results
 end
 

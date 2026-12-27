@@ -3,7 +3,11 @@ local P = BG3Atlas.Probe
 local Fights = {}
 BG3Atlas.Fights = Fights
 
-Fights.PeriodMs = 4000
+Fights.PeriodMs = 6000
+Fights.Channel = "BG3Atlas_Fights"
+Fights.LaterShade = 0.45
+
+local states = {}
 
 local byMap = {}
 for _, map in ipairs(BG3Atlas.Points.Maps) do
@@ -15,8 +19,27 @@ function Fights.ForMap(map)
     return byMap[map] or {}
 end
 
-function Fights.Key(row)
-    return "fight:" .. row[1]
+Fights.RingPart = 0.86
+
+function Fights.Ring(row)
+    local half = row[4] / Fights.RingPart
+    return row[2] - half, row[3] - half, half * 2
+end
+
+function Fights.Kind(row)
+    return row[7] and "hostile" or "other"
+end
+
+function Fights.Over(row)
+    return states[row[1]] == "over"
+end
+
+function Fights.Later(row)
+    return states[row[1]] == "later"
+end
+
+function Fights.Shade(row)
+    return Fights.Later(row) and Fights.LaterShade or 1.0
 end
 
 function Fights.Label(row, text, lang)
@@ -29,6 +52,9 @@ function Fights.Label(row, text, lang)
     if row[9] then
         notes[#notes + 1] = text.fightAmbush
     end
+    if Fights.Later(row) then
+        notes[#notes + 1] = text.flagAppears
+    end
     if #notes > 0 then
         label = label .. " (" .. table.concat(notes, ", ") .. ")"
     end
@@ -39,47 +65,44 @@ function Fights.Label(row, text, lang)
     return label
 end
 
-function Fights.Cleared(row)
-    return BG3Atlas.Found.IsFound(Fights.Key(row))
-end
-
-local function allDead(row)
-    local members = row[12] or {}
-    if #members == 0 then
+function Fights.Handle(payload)
+    local map, list = payload:match("^([^|]+)|(.*)$")
+    if not map or map ~= BG3Atlas.Layer.PlayerMap() then
         return false
     end
-    for _, id in ipairs(members) do
-        if not BG3Atlas.Found.IsFound(BG3Atlas.Movers.AllyKey(id)) then
-            local ok, entity = pcall(BG3Atlas.Live.Entity, id)
-            local health = ok and entity and P.Get(entity, "Health")
-            local hp = health and P.Get(health, "Hp")
-            if type(hp) ~= "number" or hp > 0 then
-                return false
-            end
-        end
+    local fresh = {}
+    local over, later = 0, 0
+    for state, id in list:gmatch("(%a+):([^,]+)") do
+        fresh[id] = state
+        over = over + (state == "over" and 1 or 0)
+        later = later + (state == "later" and 1 or 0)
     end
-    return true
+    local changed = false
+    for _, row in ipairs(Fights.ForMap(map)) do
+        changed = changed or fresh[row[1]] ~= states[row[1]]
+    end
+    states = fresh
+    if changed then
+        BG3Atlas.Layer.RequestRebuild()
+        P.Log("fights over " .. over .. ", later " .. later)
+    end
+    return changed
 end
 
+Ext.RegisterNetListener(Fights.Channel, function(_, payload)
+    local ok, err = pcall(Fights.Handle, payload)
+    if not ok then
+        P.Log("fights failed: " .. P.Str(err))
+    end
+end)
+
 local function step()
-    if not BG3Atlas.Settings.ShowFights() or not BG3Atlas.World.Ready() then
+    if not BG3Atlas.World.Ready() then
         return
     end
-    local Layer = BG3Atlas.Layer
-    local map = Layer and Layer.PlayerMap()
-    if not map then
-        return
-    end
-    local cleared = 0
-    for _, row in ipairs(Fights.ForMap(map)) do
-        if not Fights.Cleared(row) and allDead(row) then
-            BG3Atlas.Found.SetFound(Fights.Key(row), true)
-            cleared = cleared + 1
-        end
-    end
-    if cleared > 0 then
-        Layer.RequestRebuild()
-        P.Log("cleared " .. cleared .. " fight areas")
+    local map = BG3Atlas.Layer.PlayerMap()
+    if map and #Fights.ForMap(map) > 0 then
+        Ext.ClientNet.PostMessageToServer(Fights.Channel, map)
     end
 end
 
@@ -94,6 +117,7 @@ end
 local started = false
 
 Ext.Events.SessionLoaded:Subscribe(function()
+    states = {}
     if not started then
         started = true
         Ext.Timer.WaitFor(Fights.PeriodMs, loop)

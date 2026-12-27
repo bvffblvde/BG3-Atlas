@@ -14,7 +14,7 @@ local function sel(player)
     return selectedBy[player or 1] or 1
 end
 
-Panel.BaseWidth = 680
+Panel.BaseWidth = 740
 Panel.OptionCount = 4
 
 function Panel.Nav(cur, dir, n, k)

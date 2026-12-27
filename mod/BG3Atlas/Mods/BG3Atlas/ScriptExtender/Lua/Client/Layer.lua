@@ -13,11 +13,14 @@ Layer.PanelWidgets = { BG3A_PanelWidget = true, BG3A_PanelWidget_c = true }
 Layer.LegendWidgets = { JournalMap = true, JournalMap_c = true }
 Layer.LabelSize = 26
 Layer.SettleMs = 500
+Layer.PanelWaitMs = 2000
 Layer.SoftRebuildMs = 15000
 
 local softRebuild = {}
 
 local settle = {}
+
+local panelWaits = {}
 
 local labelPid = 1
 
@@ -54,6 +57,9 @@ local function register()
         Size = { Type = "Single" },
         Label = { Type = "String" },
         LabelSize = { Type = "Single" },
+        Icon = { Type = "String" },
+        Ring = { Type = "String" },
+        Shade = { Type = "Single" },
     })
     local props = { Areas_hostile = { Type = "Collection" }, Areas_other = { Type = "Collection" }, Search = { Type = "Collection" }, LayerZ = { Type = "Int32" }, GridOpacity = { Type = "Single" }, ShroudOpacity = { Type = "Single" } }
     for _, cat in ipairs(Points.Categories) do
@@ -66,7 +72,7 @@ end
 
 local function pointLabel(pt, found)
     local lang = Settings.Language()
-    return BG3Atlas.Label.Build(pt, found, BG3Atlas.Locale.Text(lang), lang)
+    return BG3Atlas.Label.Build(pt, found, BG3Atlas.Locale.Text(lang), lang, Layer.PlayerHeight())
 end
 
 local pointObjects = {}
@@ -91,6 +97,14 @@ local function newPoint(pt, found)
     P.Set(p, "Icon", Points.IconUri(pt))
     P.Set(p, "LabelSize", Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid)))
     return p
+end
+
+local function refreshLabel(pt, text)
+    for _, p in ipairs((pointObjects[labelPid] or {})[pt.id] or {}) do
+        if P.Get(p, "Label") ~= text then
+            P.Set(p, "Label", text)
+        end
+    end
 end
 
 function Layer.MovePoint(pt)
@@ -176,20 +190,28 @@ local function readPlayer()
         player = nil
         return false
     end
+    local first = nil
     for _, e in ipairs(Ext.Entity.GetAllEntitiesWithComponent("ClientControl")) do
         if P.Get(e, "ClientCharacter") then
             local pos = P.Pos(e)
             local level = P.Get(e, "Level")
             local map = level and P.Get(level, "LevelName")
-            if pos and map then
-                player = { pos = { pos[1], pos[2], pos[3] }, map = P.Str(map) }
-                BG3Atlas.Found.Prime()
-                return true
+            if pos and map and not first then
+                first = { pos = { pos[1], pos[2], pos[3] }, map = P.Str(map), height = pos[2] }
+            elseif pos and map and first.height and math.abs(first.height - pos[2]) >= BG3Atlas.Label.MinHeight then
+                first.height = nil
             end
         end
     end
-    player = nil
-    return false
+    player = first
+    if first then
+        BG3Atlas.Found.Prime()
+    end
+    return first ~= nil
+end
+
+function Layer.PlayerHeight()
+    return player and player.height
 end
 
 function Layer.PlayerMap()
@@ -254,7 +276,7 @@ local function fillAreas(vm)
     end
     local lang = Settings.Language()
     local text = BG3Atlas.Locale.Text(lang)
-    local size = Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid))
+    local labelSize = Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid))
     for _, row in ipairs(Fights.ForMap(currentMap)) do
         local visible = false
         for _, k in ipairs(BG3Atlas.Submaps.Keys(currentMap, row[10], row[11])) do
@@ -262,16 +284,21 @@ local function fillAreas(vm)
                 visible = true
             end
         end
-        if visible and not Fights.Cleared(row) and insideSubregion({ x = row[2], y = row[3] }) then
+        if visible and not Fights.Over(row) and insideSubregion({ x = row[2], y = row[3] }) then
             local a = Ext.UI.Instantiate("BG3A_Area")
             P.Set(a, "PosX", row[2])
             P.Set(a, "PosY", row[3])
-            P.Set(a, "Left", row[2] - row[4])
-            P.Set(a, "Top", row[3] - row[4])
-            P.Set(a, "Size", row[4] * 2)
+            local left, top, size = Fights.Ring(row)
+            local kind = Fights.Kind(row)
+            P.Set(a, "Left", left)
+            P.Set(a, "Top", top)
+            P.Set(a, "Size", size)
+            P.Set(a, "Shade", Fights.Shade(row))
+            P.Set(a, "Icon", Points.ImageUri("fight_" .. kind))
+            P.Set(a, "Ring", Points.ImageUri("ring_" .. kind))
             P.Set(a, "Label", Fights.Label(row, text, lang))
-            P.Set(a, "LabelSize", size)
-            local coll = vm[row[7] and "Areas_hostile" or "Areas_other"]
+            P.Set(a, "LabelSize", labelSize)
+            local coll = vm["Areas_" .. kind]
             coll[#coll + 1] = a
         end
     end
@@ -332,12 +359,8 @@ local function syncSearch(vm)
     for i = #coll, 1, -1 do
         coll[i] = nil
     end
-    for _, pt in ipairs(BG3Atlas.Search.Results()) do
-        if not inView(pt) then
-            goto continue
-        end
+    for _, pt in ipairs(BG3Atlas.Search.Show(inView)) do
         coll[#coll + 1] = newPoint(pt, BG3Atlas.Found.IsFound(pt.id))
-        ::continue::
     end
 end
 
@@ -687,10 +710,13 @@ local function updateCursor(entry)
         end
     end
     hovered[entry.player or 1] = best and { pt = best, t = Ext.Timer.MonotonicTime(), pad = pad } or nil
+    local text = best and pointLabel(best, BG3Atlas.Found.IsFound(best.id)) or ""
     if not pad then
+        if best then
+            refreshLabel(best, text)
+        end
         return
     end
-    local text = best and pointLabel(best, BG3Atlas.Found.IsFound(best.id)) or ""
     if text ~= lastCursorText and BG3Atlas.Panel.SetCursorInfo(entry.player, text) then
         lastCursorText = text
     end
@@ -809,6 +835,22 @@ end
 
 local updatePlayer
 
+local function checkPanels(maps, states)
+    local open = {}
+    for _, m in ipairs(maps) do
+        if Layer.LegendWidgets[m.widget] then
+            open[m.player] = true
+            panelWaits[m.player] = panelWaits[m.player] or {}
+        end
+    end
+    for pid, wait in pairs(panelWaits) do
+        local missing = open[pid] and states[pid] ~= "ready"
+        if BG3Atlas.Guard.Overdue(wait, missing, Ext.Timer.MonotonicTime(), Layer.PanelWaitMs) then
+            P.Log("map open without the panel, player " .. pid .. ": " .. (states[pid] or "no widget"))
+        end
+    end
+end
+
 local function update()
     register()
     local groups = {}
@@ -832,13 +874,16 @@ local function update()
         logOnce("panels" .. #panels, "panel widgets found: " .. #panels)
     end
     if BG3Atlas.Panel then
+        local panelStates = {}
         BG3Atlas.Panel.Reset()
         for _, p in ipairs(panels) do
             local ok, err = pcall(BG3Atlas.Panel.Update, p.node, p.player)
             if not ok then
                 logOnce("panelerr" .. P.Str(err), "panel update failed: " .. P.Str(err))
             end
+            panelStates[p.player] = ok and err and "ready" or "empty"
         end
+        checkPanels(maps, panelStates)
     end
     for _, entry in ipairs(maps) do
         local pid = entry.player or 1

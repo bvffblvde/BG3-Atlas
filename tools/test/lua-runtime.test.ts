@@ -33,6 +33,21 @@ describe("Search.Lower", () => {
   });
 });
 
+describe("Search.Show", () => {
+  const points = 'BG3Atlas.Points.ByCategory = function() return { key = { { name = "Rusty Key", map = "A" }, { name = "Iron Key", map = "B" }, { name = "Key", map = "B" }, { name = "Book", map = "B" } } } end Search.Set("key")';
+  const show = (map: string, more = "") => run(["Search.lua"], `(function() ${points} ${more} local r = Search.Show(function(pt) return pt.map == "${map}" end) return #r .. " " .. Search.Hint() end)()`, 'BG3Atlas.Locale = { Text = function() return { searchHint = "search", searchNone = "none" } end }\n');
+
+  it("finds and counts only what is on the open map", () => {
+    expect(show("A")).toBe("1 1");
+    expect(show("B")).toBe("2 2");
+    expect(show("C")).toBe("0 none");
+  });
+
+  it("tells when there is more than it can show", () => {
+    expect(show("B", "Search.MaxResults = 1")).toBe("1 1/2");
+  });
+});
+
 describe("Search.Fold", () => {
   it("drops latin diacritics and folds yo for matching", () => {
     expect(run(["Search.lua"], 'Search.Fold("Chá AÇÃO Élan ÜBER Ёлка")')).toBe("cha acao elan uber елка");
@@ -593,6 +608,16 @@ describe("Label.Build", () => {
     expect(build('{ name = "Vault Key", nameRu = "Ключ", flags = 0, cat = "key", holder = "Dammon" }')).toBe("Vault Key\nWhere: Dammon");
   });
 
+  it("tells how much higher or lower a point of a building lies", () => {
+    const at = (pt: string, h: string) => run(["Label.lua"], `BG3Atlas.Label.Build(${pt}, false, { above = "Up %d", below = "Down %d" }, "en", ${h})`);
+    const boss = '{ name = "Zhalk", flags = 0, cat = "boss", h = 17, submap = "Nautiloid", floor = 1 }';
+    expect(at(boss, "9.7")).toBe("Zhalk\nUp 7");
+    expect(at(boss, "30")).toBe("Zhalk\nDown 13");
+    expect(at(boss, "15")).toBe("Zhalk");
+    expect(at(boss, "nil")).toBe("Zhalk");
+    expect(at('{ name = "Zhalk", flags = 0, h = 17 }', "2")).toBe("Zhalk");
+  });
+
   it("notes origin story objects", () => {
     expect(build('{ name = "Letter", nameRu = "Письмо", flags = 8, cat = "book" }')).toBe("Letter (story)");
   });
@@ -750,6 +775,13 @@ describe("Guard.Due", () => {
   });
 });
 
+describe("Guard.Overdue", () => {
+  it("reports a lasting gap once and again after it was closed", () => {
+    const expr = '(function() local G = BG3Atlas.Guard local st = {} local out = {} local function t(m, now) out[#out + 1] = tostring(G.Overdue(st, m, now, 2000)) end t(true, 0) t(true, 1999) t(true, 2000) t(true, 5000) t(false, 5250) t(true, 6000) t(true, 8000) return table.concat(out, ",") end)()';
+    expect(run(["Guard.lua"], expr)).toBe("false,false,true,false,false,false,true");
+  });
+});
+
 describe("Guard.Hold", () => {
   it("ignores a short loss of the district and accepts a lasting one", () => {
     const expr = '(function() local G = BG3Atlas.Guard local st = {} local out = {} local function t(lost, now) out[#out + 1] = tostring(G.Hold(st, lost, now, 1500)) end t(true, 0) t(true, 400) t(false, 800) t(true, 5000) t(true, 6499) t(true, 6500) return table.concat(out, ",") end)()';
@@ -775,8 +807,15 @@ describe("Settings fight areas", () => {
   });
 });
 
+describe("Fights.Ring", () => {
+  it("makes the picture larger than the area, so the line of the ring lies on its edge", () => {
+    const stub = 'Ext.Require = function() return {} end Ext.RegisterNetListener = function() end BG3Atlas.Points = { Maps = {} } BG3Atlas.Probe = {} Ext.Events = { SessionLoaded = { Subscribe = function() end } }\n';
+    expect(run(["Fights.lua"], '(function() local l, t, s = BG3Atlas.Fights.Ring({ "f", 100, 200, 43 }) return string.format("%.0f %.0f %.0f", l, t, s) .. BG3Atlas.Fights.Kind({ "f", 1, 1, 1, "", "", true }) .. BG3Atlas.Fights.Kind({}) end)()', stub)).toBe("50 150 100hostileother");
+  });
+});
+
 describe("Fights.Label", () => {
-  const stub = "BG3Atlas.Points = { Maps = {} }\nExt.Require = function() return {} end\nExt.Timer = { WaitFor = function() end }\nExt.Events = { SessionLoaded = { Subscribe = function() end } }\n";
+  const stub = "BG3Atlas.Points = { Maps = {} }\nExt.RegisterNetListener = function() end\nExt.Require = function() return {} end\nExt.Timer = { WaitFor = function() end }\nExt.Events = { SessionLoaded = { Subscribe = function() end } }\n";
   const text = '{ fightTitle = "Fight", fightLevel = "level", fightAmbush = "ambush", fightMore = "and %d more" }';
   const label = (row: string, lang = "en") => run(["Fights.lua"], `BG3Atlas.Fights.Label(${row}, ${text}, "${lang}")`, stub);
 
