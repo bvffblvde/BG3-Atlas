@@ -30,6 +30,8 @@ local function send(kind, guid)
     end
 end
 
+Events.Send = send
+
 local function yes(fn, guid)
     local ok, r = pcall(fn, guid)
     return ok and r == 1

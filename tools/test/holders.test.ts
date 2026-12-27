@@ -46,6 +46,11 @@ local things = {
   smith = { ServerCharacter = {}, Level = { LevelName = "M" }, Health = { Hp = 20 }, pos = { 100, 5, 200 } },
   corpse = { ServerCharacter = {}, Level = { LevelName = "M" }, Health = { Hp = 0 }, pos = { 100, 5, 200 } },
   friend = { ServerCharacter = {}, PartyMember = {}, Level = { LevelName = "M" }, Health = { Hp = 9 }, pos = { 1, 1, 1 } },
+  handed = { InventoryMember = within(dammon), ServerOwneeHistory = { PreviousOwner = hero } },
+  resold = { InventoryMember = within(dammon), ServerOwneeHistory = { PreviousOwner = ptaris } },
+  dropped = { Transform = {}, Level = { LevelName = "M" }, pos = { 40, 1, 50 }, ServerOwneeHistory = { PreviousOwner = hero } },
+  seller = { ServerCharacter = {}, CanTrade = {}, Level = { LevelName = "M" }, Health = { Hp = 20 }, pos = { 1, 5, 2 } },
+  tagged = { ServerCharacter = {}, Trader = {}, Level = { LevelName = "M" }, Health = { Hp = 20 }, pos = { 1, 5, 2 } },
   lying = { Transform = {}, Level = { LevelName = "M" }, pos = { 40, 1, 50 } },
 }
 Ext = { Entity = { Get = function(id) return things[id] end }, Events = { SessionLoaded = { Subscribe = function() end } }, Timer = { WaitFor = function() end } }
@@ -101,11 +106,11 @@ Ext.ServerNet = { BroadcastMessage = function(ch, payload) sent[#sent + 1] = pay
   const ask = (...calls: string[]) => run(["Shared/Owner.lua", "Server/Holders.lua"], `(function() ${calls.map((c) => (c.startsWith("!") ? c.slice(1) : `listeners.BG3Atlas_Holders("BG3Atlas_Holders", "${c}")`)).join(" ")} return table.concat(sent, "/") end)()`, stub);
 
   it("tells where the holder of an item stands and what the holder is called", () => {
-    expect(ask("sold,deep")).toBe("sold|100.0|5.0|200.0|1|h1|M\ndeep|100.0|5.0|200.0|1|h1|M");
+    expect(ask("sold,deep")).toBe("sold|100.0|5.0|200.0|1|h1|M|\ndeep|100.0|5.0|200.0|1|h1|M|");
   });
 
   it("says when the holder is not in the world yet", () => {
-    expect(ask("waiting")).toBe("waiting|7.0|7.0|7.0|0|h2|M");
+    expect(ask("waiting")).toBe("waiting|7.0|7.0|7.0|0|h2|M|");
   });
 
   it("stays silent about items of the party, items in the world and junk", () => {
@@ -113,11 +118,19 @@ Ext.ServerNet = { BroadcastMessage = function(ch, payload) sent[#sent + 1] = pay
   });
 
   it("tells where living characters are, not the dead and not the party", () => {
-    expect(ask("smith,corpse,friend")).toBe("smith|100.0|5.0|200.0|1||M");
+    expect(ask("smith,corpse,friend")).toBe("smith|100.0|5.0|200.0|1||M|");
+  });
+
+  it("says that the party already had an item it sold, gave away or dropped", () => {
+    expect(ask("handed,resold,dropped")).toBe("handed|100.0|5.0|200.0|1|h1|M|had\nresold|100.0|5.0|200.0|1|h1|M|\ndropped|40.0|1.0|50.0|1||M|had");
+  });
+
+  it("says who trades", () => {
+    expect(ask("seller,tagged,smith")).toBe("seller|1.0|5.0|2.0|1||M|trade\ntagged|1.0|5.0|2.0|1||M|trade\nsmith|100.0|5.0|200.0|1||M|");
   });
 
   it("reports an item that left its holder for the ground once", () => {
-    expect(ask("sold", "!things.sold = things.lying", "sold", "sold")).toBe("sold|100.0|5.0|200.0|1|h1|M/sold|40.0|1.0|50.0|1||M");
+    expect(ask("sold", "!things.sold = things.lying", "sold", "sold")).toBe("sold|100.0|5.0|200.0|1|h1|M|/sold|40.0|1.0|50.0|1||M|");
   });
 });
 
@@ -147,7 +160,8 @@ BG3Atlas.Panel = { MarkDirty = function() end }
 BG3Atlas.Submaps = { Assign = function(map, x, y, z) if y > 20 then return "Tower", 2 end return nil, nil end }
 BG3Atlas.Layer = { MovePoint = function(pt) log[#log + 1] = "move" end, RequestRebuild = function() log[#log + 1] = "rebuild" end, ViewsChanged = function() log[#log + 1] = "views" end, PlayerMap = function() return "M" end }
 BG3Atlas.World = { Ready = function() return true end }
-BG3Atlas.Found = { IsFound = function(id) return id == "taken" end }
+local marks = {}
+BG3Atlas.Found = { IsFound = function(id) return id == "taken" end, SetFound = function(id, on) marks[#marks + 1] = id .. tostring(on) end }
 Ext.Loca = { GetTranslatedString = function(h) return h == "h1" and "Dammon" or "" end }
 Ext.RegisterNetListener = function() end
 Ext.ClientNet = { PostMessageToServer = function(ch, payload) log[#log + 1] = "ask " .. payload end }
@@ -156,48 +170,65 @@ Ext.ClientNet = { PostMessageToServer = function(ch, payload) log[#log + 1] = "a
   const spot = `string.format("%s %s %s %s", math.sqrt((ring.x - 100) ^ 2 + (ring.y - 200) ^ 2) < 2 and "near" or "away", tostring(ring.submap), tostring(ring.floor), tostring(ring.holder))`;
 
   it("puts the icon beside the holder and names the holder", () => {
-    expect(c(`H.Handle("ring|100.0|5.0|200.0|1|h1|M") return ${spot} .. " " .. table.concat(log, ",")`)).toBe("near nil nil Dammon move,rebuild");
+    expect(c(`H.Handle("ring|100.0|5.0|200.0|1|h1|M|") return ${spot} .. " " .. table.concat(log, ",")`)).toBe("near nil nil Dammon move,rebuild");
   });
 
   it("does not sit exactly on the holder, whose own icon is there", () => {
-    expect(c('H.Handle("ring|100.0|5.0|200.0|1|h1|M") return tostring(ring.x == 100 and ring.y == 200)')).toBe("false");
+    expect(c('H.Handle("ring|100.0|5.0|200.0|1|h1|M|") return tostring(ring.x == 100 and ring.y == 200)')).toBe("false");
   });
 
   it("changes the floor together with the place", () => {
-    expect(c(`H.Handle("ring|100.0|25.0|200.0|1|h1|M") return ${spot} .. " " .. tostring(ring._keys) .. " " .. table.concat(log, ",")`)).toBe("near Tower 2 Dammon nil move,views,rebuild");
+    expect(c(`H.Handle("ring|100.0|25.0|200.0|1|h1|M|") return ${spot} .. " " .. tostring(ring._keys) .. " " .. table.concat(log, ",")`)).toBe("near Tower 2 Dammon nil move,views,rebuild");
+  });
+
+  it("marks what the party had in its hands before, not what strangers passed on", () => {
+    expect(c('H.Handle("ring|100.0|5.0|200.0|1|h1|M|") H.Handle("ring|100.0|5.0|200.0|1|h1|M|had") return table.concat(marks, ",") .. tostring(ring.holder)')).toBe("ringtrueDammon");
+    expect(c('H.Handle("far|100.0|5.0|200.0|1|h1|M|had") return table.concat(marks, ",")')).toBe("");
+  });
+
+  it("takes people who do not trade off the list of traders and brings them back when they start", () => {
+    expect(c('H.Handle("talli|1.0|5.0|2.0|1||M|") local a = talli.shut log = {} H.Handle("talli|1.0|5.0|2.0|1||M|trade") return tostring(a) .. tostring(talli.shut) .. log[#log]')).toBe("truefalserebuild");
+    expect(c('things.talli = {} H.Handle("talli|1.0|5.0|2.0|1||M|") return tostring(talli.shut) .. talli.x')).toBe("true5");
+    expect(c('H.Handle("orin|1.0|5.0|2.0|1||M|") return tostring(orin.shut)')).toBe("nil");
+    expect(c('H.Handle("talli|1.0|5.0|2.0|1||M|") H.Reset() return tostring(talli.shut)')).toBe("nil");
   });
 
   it("does nothing when nothing changed", () => {
-    expect(c('H.Handle("ring|100.0|5.0|200.0|1|h1|M") log = {} H.Handle("ring|101.0|5.0|200.0|1|h1|M") return table.concat(log, ",")')).toBe("");
+    expect(c('H.Handle("ring|100.0|5.0|200.0|1|h1|M|") log = {} H.Handle("ring|101.0|5.0|200.0|1|h1|M|") return table.concat(log, ",")')).toBe("");
   });
 
   it("hides an item whose holder is not in the world yet and brings it back", () => {
-    expect(c('H.Handle("ring|7.0|7.0|7.0|0|h2|M") local a = ring.offstage H.Handle("ring|100.0|5.0|200.0|1|h1|M") return tostring(a) .. tostring(ring.offstage)')).toBe("truefalse");
+    expect(c('H.Handle("ring|7.0|7.0|7.0|0|h2|M|") local a = ring.offstage H.Handle("ring|100.0|5.0|200.0|1|h1|M|") return tostring(a) .. tostring(ring.offstage)')).toBe("truefalse");
   });
 
   it("ignores junk and points of other maps", () => {
-    expect(c('H.Handle("bad") H.Handle(nil) H.Handle("nope|1.0|1.0|1.0|1|h1|M") H.Handle("far|100.0|5.0|200.0|1|h1|M") return far.x .. " " .. table.concat(log, ",")')).toBe("5 ");
+    expect(c('H.Handle("bad") H.Handle(nil) H.Handle("nope|1.0|1.0|1.0|1|h1|M|") H.Handle("far|100.0|5.0|200.0|1|h1|M|") return far.x .. " " .. table.concat(log, ",")')).toBe("5 ");
   });
 
   it("puts everything back when another save loads", () => {
-    expect(c('H.Handle("ring|100.0|25.0|200.0|0|h1|M") H.Reset() return ring.x .. "," .. ring.y .. " " .. tostring(ring.submap) .. tostring(ring.floor) .. tostring(ring.holder) .. tostring(ring.offstage)')).toBe("5,5 nilnilnilfalse");
+    expect(c('H.Handle("ring|100.0|25.0|200.0|0|h1|M|") H.Reset() return ring.x .. "," .. ring.y .. " " .. tostring(ring.submap) .. tostring(ring.floor) .. tostring(ring.holder) .. tostring(ring.offstage)')).toBe("5,5 nilnilnilfalse");
   });
 
   it("follows a character the client cannot see yet and leaves visible ones to the movers", () => {
-    expect(c('H.Handle("talli|100.0|5.0|200.0|1||M") return talli.x .. "," .. talli.y')).toBe("100.0,200.0");
-    expect(c('things.talli = {} H.Handle("talli|100.0|5.0|200.0|1||M") return talli.x .. "," .. talli.y')).toBe("5,5");
+    expect(c('H.Handle("talli|100.0|5.0|200.0|1||M|") return talli.x .. "," .. talli.y')).toBe("100.0,200.0");
+    expect(c('things.talli = {} H.Handle("talli|100.0|5.0|200.0|1||M|") return talli.x .. "," .. talli.y')).toBe("5,5");
   });
 
   it("shows a trader who moved here from another act", () => {
-    expect(c('H.Handle("mattis|100.0|25.0|200.0|1||M") local pt = known["mattis@M"] return pt.name .. " " .. pt.map .. " " .. pt.x .. " " .. pt.submap .. " " .. pt.flags .. " " .. mattis.map')).toBe("Mattis M 100.0 Tower 0 N");
+    expect(c('H.Handle("mattis|100.0|25.0|200.0|1||M|trade") local pt = known["mattis@M"] return pt.name .. " " .. pt.map .. " " .. pt.x .. " " .. pt.submap .. " " .. pt.flags .. " " .. mattis.map')).toBe("Mattis M 100.0 Tower 0 N");
   });
 
   it("adds the traveller once and moves the icon afterwards", () => {
-    expect(c('H.Handle("mattis|100.0|5.0|200.0|1||M") log = {} H.Handle("mattis|150.0|5.0|200.0|1||M") return known["mattis@M"].x .. " " .. table.concat(log, ",")')).toBe("150.0 move");
+    expect(c('H.Handle("mattis|100.0|5.0|200.0|1||M|trade") log = {} H.Handle("mattis|150.0|5.0|200.0|1||M|trade") return known["mattis@M"].x .. " " .. table.concat(log, ",")')).toBe("150.0 move");
+  });
+
+  it("does not bring a traveller who sells nothing and hides one who stopped", () => {
+    expect(c('H.Handle("mattis|1.0|1.0|1.0|1||M|") return tostring(known["mattis@M"])')).toBe("nil");
+    expect(c('H.Handle("mattis|1.0|1.0|1.0|1||M|trade") H.Handle("mattis|1.0|1.0|1.0|1||M|") return tostring(known["mattis@M"].shut)')).toBe("true");
   });
 
   it("does not bring bosses, people off stage or people of other levels", () => {
-    expect(c('H.Handle("orin|1.0|1.0|1.0|1||M") H.Handle("mattis|1.0|1.0|1.0|0||M") H.Handle("mattis|1.0|1.0|1.0|1||N") return table.concat(log, ",")')).toBe("");
+    expect(c('H.Handle("orin|1.0|1.0|1.0|1||M|") H.Handle("mattis|1.0|1.0|1.0|0||M|") H.Handle("mattis|1.0|1.0|1.0|1||N|") return table.concat(log, ",")')).toBe("");
   });
 
   it("asks only for items of the current map that are not found yet", () => {
@@ -229,6 +260,10 @@ Ext.ServerNet = { BroadcastMessage = function(ch, payload) sent[#sent + 1] = pay
   it("drops only marks of items in containers nobody has opened", () => {
     expect(fix('go("M") return table.concat(sent, "/")')).toBe(ids.closed);
     expect(fix(`go("M") local f = saved.Found return tostring(f["${ids.closed}"]) .. tostring(f["${ids.opened}"]) .. tostring(f["${ids.sold}"]) .. tostring(f["${ids.bag}"]) .. tostring(f["${ids.off}"]) .. tostring(f["fight:x#0"])`)).toBe("niltruetruetruefalsetrue");
+  });
+
+  it("keeps marks of what the party put away itself", () => {
+    expect(fix(`things["${ids.closed}"].ServerOwneeHistory = { PreviousOwner = hero } go("M") return tostring(#sent) .. tostring(saved.Found["${ids.closed}"])`)).toBe("0true");
   });
 
   it("runs once per map, so marks the player sets later stay", () => {

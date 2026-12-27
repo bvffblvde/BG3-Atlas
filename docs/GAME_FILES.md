@@ -79,3 +79,11 @@ Localization: base files `Localization/English/english.loca` (`English.pak`) and
 - Globals also hold other global level objects (story NPCs, merchants, unique items), the extractor reads them together with the level's items and characters.
 - Death loot of characters: node `Treasures` with `TreasureItem` children in `Levels/*/Characters`, `Globals/*/Characters` and root templates. It is separate from `InventoryList`.
 - Quest journal: `Mods/GustavDev/Story/Journal/` in `Gustav.pak` (`quest_prototypes.lsx`, `objective_prototypes.lsx`, `Markers/*.lsx`). Rewards are in `QuestStep` under `QuestRewardTables` and `QuestRewardOptionalTables`, markers name their target object.
+
+## State of the running game (Script Extender, server side)
+
+- `Osi.IsTrapArmed(item)`: 1 armed, 0 disarmed or fired, nil for things that are not there.
+- `entity.CanTrade`: the game offers the Trade button. `entity.Trader`: the character has the TRADER tag, some of these cannot trade yet (Brem).
+- `entity.ServerOwneeHistory.PreviousOwner`: the owner before the current one, survives saving. A member of the party there means the party had the item.
+- `CharacterLootedCharacter(player, body)` fires when something is taken from a body, not when the body is opened.
+- `WorldMapData.ShroudImageUri` as an `OpacityMask` is opaque where the map is explored and transparent in the fog. The mask follows the size of the element without its render transform, so it must sit on a frame of the size of `MapImage`. A `VisualBrush` is not supported as a mask. A mask can not be set to nil from Lua, a solid brush takes it off.

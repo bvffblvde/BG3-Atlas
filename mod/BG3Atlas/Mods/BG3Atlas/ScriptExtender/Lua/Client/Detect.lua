@@ -12,6 +12,7 @@ Detect.StatsMs = 60000
 Detect.StepRadius = 1.5
 Detect.StepHeight = 2
 Detect.GoneMs = 10000
+Detect.EmptyMs = 10000
 
 local itemCategories = {
     weapon_unique = true,
@@ -60,6 +61,8 @@ local cursor = 1
 local seenInWorld = {}
 local seenFull = {}
 local missingSince = {}
+ emptySince = {}
+local emptySince = {}
 local running = false
 local stats = {}
 local lastStats = nil
@@ -248,10 +251,17 @@ local function check(entry, near)
         elseif n > 0 then
             stats.full = stats.full + 1
             seenFull[entry.id] = true
+            emptySince[entry.id] = nil
         else
             stats.empty = stats.empty + 1
             if seenFull[entry.id] then
                 mark(entry, "emptied")
+            elseif entry.cat == "fallen" then
+                local now = Ext.Timer.MonotonicTime()
+                emptySince[entry.id] = emptySince[entry.id] or now
+                if now - emptySince[entry.id] >= Detect.EmptyMs then
+                    mark(entry, "nothing to take")
+                end
             end
         end
     elseif entry.cat == "boss" and not BG3Atlas.Movers.IsAlly(entry) then
@@ -298,6 +308,7 @@ local function step()
             seenInWorld = {}
             seenFull = {}
             missingSince = {}
+            emptySince = {}
         end
         local pos = BG3Atlas.Layer.PlayerPos()
         if pos then
@@ -345,6 +356,7 @@ Ext.Events.SessionLoaded:Subscribe(function()
     seenInWorld = {}
     seenFull = {}
     missingSince = {}
+    emptySince = {}
     queue = nil
     queueMap = nil
     Detect.Start()

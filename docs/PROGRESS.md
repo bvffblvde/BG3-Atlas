@@ -426,7 +426,7 @@ Third session, batch check in Act 3 (Lower City save) and Act 2, whole levels co
 - Button and category texts were measured against the widest languages already seen in the game, all fit. Checked on screen with a mouse at 1920x1080, large panel, all 14 other languages switched from the console: every letter is drawn, Japanese, Korean and Chinese included. The French barrels label was cut and five labels are shorter now (fr, uk, pl, zh-CN, zh-TW).
 - Point names come from the running game (12535 points asked, 3 stayed English: Bulette has no handle, Orin and Nightwarden Minthara have one but the game gave no text, cause unknown). The gamepad panel was checked in 12 languages, all texts fit (the barrels, books and doors labels are shorter in German, books in Ukrainian). Not checked: the game itself set to another language (only English and Russian are installed here).
 - The new cover and header with 15 flags are drawn by `work/covers-1.3.1/covers.py` (not in git). They go to Nexus and to `.github/assets/cover.jpg` together with 1.3.1, because 1.3.0 has three languages.
-- For the 1.3.1 release: README languages table and the search line, roadmap item about Brazilian Portuguese point names.
+- For the 1.3.1 release: README languages table and the search line, roadmap item about Brazilian Portuguese point names, the map style row (see-through fog now works with explored only).
 
 ## Research for 1.4: unique items and story rewards (2026-12-27)
 
@@ -452,3 +452,15 @@ A throwaway build answered the open technical questions of the planned item list
 - Target for a point: `x = holder.w / 2 - (holder.w - image.w) / 2 - point.x / unit`, `unit = world.w / image.w`, the same for `y`. A positive distance in `x` needs the left command, in `y` the up command.
 - Setting `X` of a XAML resource from Lua is refused ("Cannot set property"), hence the fixed speeds.
 - The interface canvas is 3840x2160, so the window has to be twice as large as in the probe. Split screen needs its own number of columns. Moving the map in split screen is unverified.
+
+## Second round of Nexus feedback on 1.3.0 (2026-12-27, verified in game unless noted)
+
+Seen on an old Act 1 save with a mouse, a gamepad and in split screen.
+
+- Clear map with explored only: the fog is see-through and carries no Atlas icons, on any zoom, on the minimap, on the gamepad map and for both players. The fog picture of the game itself is the mask (`Client/Fog.lua`, frame `BG3A_Fog` around the layer).
+- Inside an open house the icons of the surface around it stay (seen in the ruined house of the Blighted Village).
+- Fallen: a body with nothing to take counts as found after 10 seconds, that was the whole case of bodies that never cleared. Taking anything from a body marks it too, only looking inside does not.
+- Traps: the server asks the game whether a trap is still armed, traps that are not armed any more count as found, also when it happened before the mod. Two of 131 on this save, on the third act save none of 118.
+- Things the party had before and sold, gave away or dropped count as found (the ruby of Arron was sold to that trader by the party). On this save that also gave 25 books.
+- Traders: Liam and Volo cannot trade on this save and are off the map until they can. Lakrissa stays, the conversation has the Trade button. Okta has the same component and the name `FoodTrader` in the story, but at this stage of the story says one line and closes, so the button was not seen.
+- Two scrolls near the grave of Kanon are hidden until the story brings them. The second half of the broken dagger and the apples are gone. Hidden things that need no shovel have an eye.

@@ -25,6 +25,7 @@ Holders.Categories = {
 Holders.Travellers = { trader = true, quest_npc = true, animal = true }
 
 local touched = {}
+local closed = {}
 local queue = {}
 local cursor = 1
 local repaired = {}
@@ -71,22 +72,35 @@ local function arrive(pt, map, x, y, z)
     return true
 end
 
-local function person(pt, map, level, x, y, z, on)
+local function trading(pt, trades)
+    if not pt or pt.cat ~= "trader" or (pt.shut == true) == not trades then
+        return false
+    end
+    pt.shut = not trades
+    closed[pt.id] = true
+    return true
+end
+
+local function person(pt, map, level, x, y, z, on, trades)
     if level ~= map then
         return false
     end
     if pt.map ~= map then
-        return on and Holders.Travellers[pt.cat] == true and not BG3Atlas.Movers.IsAlly(pt) and arrive(pt, map, x, y, z)
+        local here = Points.Get(Points.Away(pt.id, map))
+        local changed = trading(here, trades)
+        local welcome = here or trades or pt.cat ~= "trader"
+        return on and welcome and Holders.Travellers[pt.cat] == true and not BG3Atlas.Movers.IsAlly(pt) and arrive(pt, map, x, y, z) or changed
     end
+    local changed = trading(pt, trades)
     if BG3Atlas.Live.Entity(pt.id) then
-        return false
+        return changed
     end
     local _, views = BG3Atlas.Place.Put(pt, x, y, z)
-    return views
+    return views or changed
 end
 
 local function apply(text)
-    local id, x, y, z, on, handle, level = text:match("^([^|]+)|([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)|([01])|([^|]*)|([^|]*)$")
+    local id, x, y, z, on, handle, level, tag = text:match("^([^|]+)|([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)|([01])|([^|]*)|([^|]*)|([^|]*)$")
     x, y, z = tonumber(x), tonumber(y), tonumber(z)
     local pt = id and Points.Get(id)
     local map = BG3Atlas.Layer.PlayerMap()
@@ -94,10 +108,14 @@ local function apply(text)
         return false
     end
     if BG3Atlas.Movers.Tracked[pt.cat] then
-        return person(pt, map, level, x, y, z, on == "1")
+        return person(pt, map, level, x, y, z, on == "1", tag == "trade")
     end
     if pt.map ~= map then
         return false
+    end
+    if tag == "had" then
+        P.Log("auto found " .. pt.cat .. " " .. P.Str(pt.name) .. " (the party had it)")
+        BG3Atlas.Found.SetFound(id, true)
     end
     touched[id] = true
     local _, changed = BG3Atlas.Place.Put(pt, x, y, z, beside(id))
@@ -133,7 +151,14 @@ function Holders.Reset()
             Points.SetOffstage(id, false)
         end
     end
+    for id in pairs(closed) do
+        local pt = Points.Get(id)
+        if pt then
+            pt.shut = nil
+        end
+    end
     touched = {}
+    closed = {}
     repaired = {}
     queue = {}
     cursor = 1

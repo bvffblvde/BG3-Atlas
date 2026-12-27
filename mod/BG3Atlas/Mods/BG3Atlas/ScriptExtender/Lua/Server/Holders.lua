@@ -23,7 +23,7 @@ local function dead(entity)
     return type(hp) == "number" and hp <= 0
 end
 
-local function line(id, entity, name)
+local function line(id, entity, name, tag)
     local pos = P.Pos(entity)
     if not pos then
         return nil
@@ -31,7 +31,7 @@ local function line(id, entity, name)
     local level = P.Get(entity, "Level")
     local map = level and P.Get(level, "LevelName") or ""
     local on = P.Get(entity, "OffStage") == nil
-    return string.format("%s|%.1f|%.1f|%.1f|%d|%s|%s", id, pos[1], pos[2], pos[3], on and 1 or 0, name, map)
+    return string.format("%s|%.1f|%.1f|%.1f|%d|%s|%s|%s", id, pos[1], pos[2], pos[3], on and 1 or 0, name, map, tag or "")
 end
 
 function Holders.Describe(id)
@@ -43,19 +43,21 @@ function Holders.Describe(id)
         if dead(entity) or P.Get(entity, "PartyMember") then
             return nil
         end
-        return line(id, entity, "")
+        local trades = P.Get(entity, "CanTrade") ~= nil or P.Get(entity, "Trader") ~= nil
+        return line(id, entity, "", trades and "trade")
     end
     local holder, ours = BG3Atlas.Owner.Outer(entity)
     if ours then
         return nil
     end
+    local had = BG3Atlas.Owner.WasOurs(entity) and "had" or nil
     if holder then
         held[id] = true
-        return line(id, holder, nameHandle(holder))
+        return line(id, holder, nameHandle(holder), had)
     end
-    if held[id] then
+    if held[id] or had then
         held[id] = nil
-        return line(id, entity, "")
+        return line(id, entity, "", had)
     end
     return nil
 end
@@ -69,7 +71,7 @@ function Holders.NeverTaken(id)
         return false
     end
     local holder, ours = BG3Atlas.Owner.Outer(entity)
-    return holder ~= nil and not ours and P.Get(holder, "ServerItem") ~= nil and P.Get(holder, "HasOpened") == nil
+    return holder ~= nil and not ours and not BG3Atlas.Owner.WasOurs(entity) and P.Get(holder, "ServerItem") ~= nil and P.Get(holder, "HasOpened") == nil
 end
 
 Ext.RegisterNetListener(Holders.RepairChannel, function(_, map)

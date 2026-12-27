@@ -123,10 +123,33 @@ function searchControl(): string {
   ].join("\n");
 }
 
+const mapSize = 'Width="{Binding ElementName=MapImage,Path=ActualWidth}" Height="{Binding ElementName=MapImage,Path=ActualHeight}"';
+
+function fogMask(): string[] {
+  return [
+    `${pad(28)}<Rectangle x:Name="BG3A_FogMask" Visibility="Collapsed" IsHitTestVisible="False" ${mapSize}>`,
+    `${pad(32)}<Rectangle.Fill>`,
+    `${pad(36)}<ImageBrush ImageSource="{Binding ShroudImageUri}">`,
+    `${pad(40)}<ImageBrush.RelativeTransform>`,
+    `${pad(44)}<TransformGroup>`,
+    `${pad(48)}<ScaleTransform CenterX="0.5" CenterY="0.5" ScaleX="{Binding ShroudScale.X}" ScaleY="{Binding ShroudScale.Y}"/>`,
+    `${pad(48)}<TranslateTransform X="{Binding ShroudPos.X}" Y="{Binding ShroudPos.Y}"/>`,
+    `${pad(44)}</TransformGroup>`,
+    `${pad(40)}</ImageBrush.RelativeTransform>`,
+    `${pad(36)}</ImageBrush>`,
+    `${pad(32)}</Rectangle.Fill>`,
+    `${pad(28)}</Rectangle>`,
+    `${pad(28)}<Rectangle x:Name="BG3A_NoMask" Visibility="Collapsed" IsHitTestVisible="False" Fill="#FFFFFFFF"/>`,
+  ];
+}
+
 export function layerXaml(): string {
   const bottomUp = categoryRules.map((r) => r.id).reverse();
   return [
-    `${pad(28)}<Grid x:Name="BG3A_Layer" Panel.ZIndex="{Binding LayerZ}" Width="{Binding ElementName=MapImage,Path=ActualWidth}" Height="{Binding ElementName=MapImage,Path=ActualHeight}">`,
+    ...fogMask(),
+    `${pad(28)}<Grid x:Name="BG3A_Fog" Panel.ZIndex="{Binding DataContext.LayerZ, ElementName=BG3A_Layer, FallbackValue=1}" ${mapSize}>`,
+    `${pad(28)}<Rectangle x:Name="BG3A_FogCover" IsHitTestVisible="False" Fill="#01000000"/>`,
+    `${pad(28)}<Grid x:Name="BG3A_Layer" ${mapSize}>`,
     `${pad(32)}<Grid.RenderTransform>`,
     `${pad(36)}<TransformGroup>`,
     `${pad(40)}<MatrixTransform Matrix="{Binding ProjectionMatrix,RelativeSource={RelativeSource AncestorType=ls:LSWorldMap}}" />`,
@@ -137,6 +160,7 @@ export function layerXaml(): string {
     ...bottomUp.map((id) => pointsControl(id, "Found")),
     ...bottomUp.map((id) => pointsControl(id, "Cat")),
     searchControl(),
+    `${pad(28)}</Grid>`,
     `${pad(28)}</Grid>`,
     "",
   ].join("\n");

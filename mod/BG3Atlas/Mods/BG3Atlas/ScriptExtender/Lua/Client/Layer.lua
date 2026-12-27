@@ -182,7 +182,7 @@ local function inView(pt)
         end
         pt._keys = keys
     end
-    return not pt.offstage and pt.map == currentMap and insideView(pt.map, keys, pt.x, pt.y) and insideSubregion(pt) and not BG3Atlas.Movers.IsAlly(pt)
+    return not pt.offstage and not pt.shut and pt.map == currentMap and insideView(pt.map, keys, pt.x, pt.y) and insideSubregion(pt) and not BG3Atlas.Movers.IsAlly(pt)
 end
 
 function Layer.RequestRebuild()
@@ -487,6 +487,14 @@ local function findMap(node, depth, entry)
         return
     elseif name == "MapImage" then
         entry.image = node
+    elseif name == "BG3A_FogMask" then
+        entry.fogMask = node
+        return
+    elseif name == "BG3A_NoMask" then
+        entry.noMask = node
+        return
+    elseif name == "BG3A_Fog" then
+        entry.fog = node
     end
     if name and skip[name] then
         return
@@ -1041,13 +1049,15 @@ function updatePlayer(found)
                     P.Set(entry.layer, "IsHitTestVisible", false)
                 end
                 model.scale = nil
+                model.fog = nil
                 lastCursorText = nil
                 P.Log("layer attached to " .. entry.widget)
             end
             local pid = entry.player or 1
             P.Set(shared, "LayerZ", Settings.FogOnly(pid) and 0 or 1)
             local grid = Settings.StyleOpacity(Settings.MapStyle(pid), Layer.GridOpacity)
-            local fog = Settings.FogLook(Settings.MapStyle(pid), Settings.FogOnly(pid))
+            local masked = BG3Atlas.Fog.Mask(entry, model, Settings.FogMasked(Settings.MapStyle(pid), Settings.FogOnly(pid)))
+            local fog = Settings.FogLook(Settings.MapStyle(pid), Settings.FogOnly(pid), masked)
             P.Set(shared, "GridOpacity", tonumber(grid))
             P.Set(shared, "ShroudOpacity", tonumber(fog))
             updateScale(entry, model)

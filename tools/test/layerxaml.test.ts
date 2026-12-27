@@ -100,7 +100,19 @@ describe("layerXaml", () => {
   it("keeps the projection on the whole layer", () => {
     expect(xaml).toContain("ProjectionMatrix");
     expect(xaml.split("ProjectionMatrix").length).toBe(2);
-    expect(xaml).toContain('x:Name="BG3A_Layer" Panel.ZIndex="{Binding LayerZ}"');
+  });
+
+  it("wraps the layer in a plain frame of the size of the map picture that can carry the fog as a mask", () => {
+    const frame = xaml.indexOf('<Grid x:Name="BG3A_Fog" Panel.ZIndex="{Binding DataContext.LayerZ, ElementName=BG3A_Layer, FallbackValue=1}" Width="{Binding ElementName=MapImage,Path=ActualWidth}" Height="{Binding ElementName=MapImage,Path=ActualHeight}">');
+    expect(frame).toBeGreaterThan(-1);
+    expect(xaml.indexOf('x:Name="BG3A_Layer"')).toBeGreaterThan(frame);
+    expect(xaml.slice(frame, xaml.indexOf('x:Name="BG3A_Layer"'))).not.toContain("RenderTransform");
+    const mask = xaml.indexOf('x:Name="BG3A_FogMask" Visibility="Collapsed"');
+    expect(mask).toBeGreaterThan(-1);
+    expect(mask).toBeLessThan(frame);
+    expect(xaml.slice(mask, frame)).toContain('<ImageBrush ImageSource="{Binding ShroudImageUri}">');
+    expect(xaml.slice(mask, frame)).toContain('ScaleX="{Binding ShroudScale.X}"');
+    expect(xaml.slice(mask, frame)).toContain('x:Name="BG3A_NoMask" Visibility="Collapsed"');
   });
 
   it.each(worldMapThemes.filter((t) => existsSync(unpackedPath(t))).map((t) => [t.file, t] as const))("patches %s", (_, theme) => {

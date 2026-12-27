@@ -311,10 +311,12 @@ describe("Settings map style", () => {
 });
 
 describe("Settings fog look", () => {
-  it("makes the fog see-through only for the clear map with icons everywhere", () => {
-    const look = (style: number, only: boolean) => run(["Settings.lua"], `S.FogLook(${style}, ${only})`);
+  it("makes the fog see-through on the clear map, with explored only as soon as the icons in the fog are masked", () => {
+    const look = (style: number, only: boolean, masked = false) => run(["Settings.lua"], `S.FogLook(${style}, ${only}, ${masked})`);
     expect(look(2, false)).toBe("0.8");
     expect(look(2, true)).toBe("1");
+    expect(look(2, true, true)).toBe("0.8");
+    expect(look(0, true, true)).toBe("1");
     expect(look(0, false)).toBe("1");
     expect(look(1, false)).toBe("1");
   });
@@ -1044,6 +1046,96 @@ Ext.Entity = { Get = function(id) return { Transform = {}, HasOpened = id == "ol
   it("marks containers, stashes and doors the game remembers as opened", () => {
     for (const cat of ["chest", "container", "hidden_stash", "locked_door", "trap"]) expect(check("old", cat)).toBe("old");
     expect(check("new", "chest")).toBe("");
+  });
+});
+
+describe("Detect.Check bodies", () => {
+  const stub = `
+local found, now, items = {}, 0, {}
+BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring }
+BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function() return false end, SetFound = function(id) found[#found + 1] = id end }
+BG3Atlas.Points = { SetOffstage = function() return false end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+Ext.Timer = { MonotonicTime = function() return now end }
+Ext.Entity = { Get = function() return { Transform = {}, InventoryOwner = { PrimaryInventory = { InventoryContainer = { Items = items } } } } end }
+`;
+  const check = (steps: string, cat = "fallen") => run(["Detect.lua"], `(function() local function at(t, n) now = t items = {} for i = 1, n do items[i] = i end BG3Atlas.Detect.Check({ id = "x", cat = "${cat}", map = "M", x = 0, y = 0, name = "n" }, false) end ${steps} return table.concat(found, ",") end)()`, stub);
+
+  it("marks a body that has nothing to take for a while", () => {
+    expect(check("at(0, 0) at(5000, 0)")).toBe("");
+    expect(check("at(0, 0) at(11000, 0)")).toBe("x");
+  });
+
+  it("leaves bodies with things and empty barrels alone", () => {
+    expect(check("at(0, 0) at(5000, 1) at(11000, 1)")).toBe("");
+    expect(check("at(0, 0) at(11000, 0)", "container")).toBe("");
+  });
+});
+
+describe("Traps", () => {
+  const u = (n: number) => `0000000${n}-0000-0000-0000-000000000000`;
+  const client = `
+local sent = {}
+BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring, Uuid = function(e) return e.id end }
+BG3Atlas.Found = { IsFound = function(id) return id == "done" end, IsBlocked = function(id) return id == "no" end }
+BG3Atlas.World = { Ready = function() return true end }
+BG3Atlas.Layer = { PlayerMap = function() return "M" end }
+BG3Atlas.Live = { Entity = function(id) if id == "copy" then return { id = "live" } end return nil end }
+local list = { { id = "mine", map = "M", flags = 2 }, { id = "copy", map = "M", flags = 34 }, { id = "done", map = "M", flags = 2 }, { id = "no", map = "M", flags = 2 }, { id = "vent", map = "M", flags = 0 }, { id = "story", map = "M", flags = 10 }, { id = "far", map = "N", flags = 2 } }
+BG3Atlas.Points = { ByCategory = function() return { trap = list } end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+Ext.Timer = { WaitFor = function() end }
+Ext.ClientNet = { PostMessageToServer = function(ch, payload) sent[#sent + 1] = payload end }
+`;
+
+  it("asks about armed-looking traps of the map by the ids the world uses", () => {
+    expect(run(["Traps.lua"], '(function() BG3Atlas.Traps.Ask() return table.concat(sent, "/") end)()', client)).toBe("mine,live");
+  });
+
+  it("asks in portions and starts over", () => {
+    expect(run(["Traps.lua"], '(function() BG3Atlas.Traps.BatchSize = 1 for _ = 1, 4 do BG3Atlas.Traps.Ask() end return table.concat(sent, "/") end)()', client)).toBe("mine/live/mine");
+  });
+
+  it("has the server report only the traps that are no longer armed", () => {
+    const server = `
+local told, handler = {}, nil
+BG3Atlas.Probe = { Log = function() end, Str = tostring }
+BG3Atlas.Events = { Send = function(kind, id) told[#told + 1] = kind .. ":" .. id end }
+Ext.Entity = { Get = function(id) if id == "${u(4)}" then return nil end return {} end }
+Ext.RegisterNetListener = function(_, fn) handler = fn end
+Osi = { IsTrapArmed = function(id) if id == "${u(1)}" then return 0 end if id == "${u(2)}" then return 1 end return nil end }
+`;
+    expect(run(["../Server/Traps.lua"], `(function() handler("x", "${u(1)},${u(2)},${u(3)},${u(4)},junk") handler("x", nil) return table.concat(told, " ") end)()`, server)).toBe(`disarm:${u(1)}`);
+  });
+});
+
+describe("Fog.Mask", () => {
+  const stub = `
+BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring }
+local entry = { fog = {}, fogMask = { Fill = "fog" }, noMask = { Fill = "solid" }, image = { DataContext = { IsShroudActive = true } } }
+local model = {}
+local function look() return tostring(entry.fog.OpacityMask) .. "/" .. tostring(entry.fog.ClipToBounds) end
+`;
+  const fog = (body: string) => run(["Fog.lua"], `(function() local F = BG3Atlas.Fog ${body} end)()`, stub);
+
+  it("puts the fog over the icons and takes it off", () => {
+    expect(fog("local on = F.Mask(entry, model, true) local a = look() local off = F.Mask(entry, model, false) return tostring(on) .. a .. tostring(off) .. look()")).toBe("truefog/truefalsesolid/false");
+  });
+
+  it("leaves a layer that never had a mask as it is", () => {
+    expect(fog("F.Mask(entry, model, false) return look()")).toBe("nil/nil");
+  });
+
+  it("writes once, and again after the widget is built anew", () => {
+    expect(fog('F.Mask(entry, model, true) entry.fog.OpacityMask = "other" F.Mask(entry, model, true) local a = look() model.fog = nil F.Mask(entry, model, true) return a .. " " .. look()')).toBe("other/true fog/true");
+  });
+
+  it("does not mask where the game shows no fog, the fog picture is empty there", () => {
+    expect(fog("entry.image.DataContext.IsShroudActive = false local on = F.Mask(entry, model, true) return tostring(on) .. look()")).toBe("falsenil/nil");
+  });
+
+  it("says no when the theme of another mod has no mask", () => {
+    expect(fog("return tostring(F.Mask({ image = entry.image }, model, true))")).toBe("false");
   });
 });
 

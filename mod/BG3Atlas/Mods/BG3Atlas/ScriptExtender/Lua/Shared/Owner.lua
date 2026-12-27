@@ -32,6 +32,12 @@ function Owner.Outer(entity)
     return holder, false
 end
 
+function Owner.WasOurs(entity)
+    local history = P.Get(entity, "ServerOwneeHistory")
+    local before = history and P.Get(history, "PreviousOwner")
+    return before ~= nil and P.Get(before, "PartyMember") ~= nil
+end
+
 function Owner.IsOurs(entity)
     local _, mine = Owner.Outer(entity)
     return mine
