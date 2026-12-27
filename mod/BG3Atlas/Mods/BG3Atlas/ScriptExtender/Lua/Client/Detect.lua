@@ -165,16 +165,20 @@ local function goneForGood(entry, near, entity)
     return now - missingSince[entry.id] >= Detect.GoneMs
 end
 
+local function setOff(entry, off)
+    if Points.SetOffstage(entry.id, off) then
+        offstageChanged = true
+        stats[off and "left" or "came"] = stats[off and "left" or "came"] + 1
+    end
+end
+
 local function elsewhere(entry)
     if ((entry.flags or 0) & copied) == 0 or not BG3Atlas.Live.Known() then
         return false
     end
     local ok, entity = pcall(BG3Atlas.Live.Entity, entry.id)
     local off = not ok or not entity
-    if Points.SetOffstage(entry.id, off) then
-        offstageChanged = true
-        stats[off and "left" or "came"] = stats[off and "left" or "came"] + 1
-    end
+    setOff(entry, off)
     return off
 end
 
@@ -199,10 +203,7 @@ local function check(entry, near)
     end
     if entity and placed[entry.cat] and ((entry.flags or 0) & noted) == 0 then
         local off = P.Get(entity, "OffStage") ~= nil
-        if Points.SetOffstage(entry.id, off) then
-            offstageChanged = true
-            stats[off and "left" or "came"] = stats[off and "left" or "came"] + 1
-        end
+        setOff(entry, off)
         if off then
             return
         end
@@ -227,12 +228,10 @@ local function check(entry, near)
     end
     if itemCategories[entry.cat] then
         if entity then
-            if P.Get(entity, "Transform") == nil then
-                if Points.SetOffstage(entry.id) then
-                    offstageChanged = true
-                    P.Log("off stage, hidden: " .. P.Str(entry.name) .. " " .. P.Str(entry.id))
-                end
-            else
+            local storyless = ((entry.flags or 0) & noted) == 0
+            local off = P.Get(entity, "Transform") == nil or (storyless and P.Get(entity, "OffStage") ~= nil)
+            setOff(entry, off)
+            if not off then
                 seenInWorld[entry.id] = true
                 stats.itemsSeen = stats.itemsSeen + 1
             end

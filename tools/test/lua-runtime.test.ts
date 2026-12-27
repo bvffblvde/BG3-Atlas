@@ -701,7 +701,8 @@ describe("Detect.Check placed objects that are not in the world yet", () => {
 BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function() return false end, SetFound = function() end }
 local off = {}
 BG3Atlas.Points = { SetOffstage = function(id, on) off[#off + 1] = id .. "=" .. tostring(on) return true end }
-Ext.Entity = { Get = function(id) if id == "hidden" then return { OffStage = {} } end if id == "there" then return {} end return nil end }
+BG3Atlas.Owner = { IsOurs = function() return false end }
+Ext.Entity = { Get = function(id) if id == "hidden" then return { OffStage = {}, Transform = {} } end if id == "carried" then return { OffStage = {}, InventoryMember = {} } end if id == "there" then return { Transform = {} } end if id == "bare" then return {} end return nil end }
 Ext.Events = { SessionLoaded = { Subscribe = function() end } }
 `;
   const check = (id: string, cat: string, flags = 0) => run(["Detect.lua"], `(function() BG3Atlas.Detect.Check({ id = "${id}", cat = "${cat}", flags = ${flags}, map = "M", x = 0, y = 0, name = "n" }, false) return table.concat(off, ",") end)()`, stub);
@@ -711,6 +712,16 @@ Ext.Events = { SessionLoaded = { Subscribe = function() end } }
       expect(check("hidden", cat)).toBe("hidden=true");
       expect(check("there", cat)).toBe("there=false");
       expect(check("missing", cat)).toBe("");
+    }
+  });
+
+  it("hides items the story brings later and shows them once they appear", () => {
+    for (const cat of ["scroll", "book", "weapon_unique", "valuable"]) {
+      expect(check("hidden", cat)).toBe("hidden=true");
+      expect(check("there", cat)).toBe("there=false");
+      expect(check("bare", cat)).toBe("bare=true");
+      expect(check("carried", cat)).toBe("");
+      expect(check("hidden", cat, 8)).toBe("hidden=false");
     }
   });
 
@@ -832,7 +843,7 @@ describe("Label.Build", () => {
 describe("Points.CategoryOf and SetOffstage", () => {
   const stub = `BG3Atlas.Probe = { Log = function() end }
 Ext.Require = function(p)
-  if p:find("Categories") then return { "armor_unique", "chest" } end
+  if p:find("Categories") then return { "armor_unique", "chest", "hidden_stash" } end
   if p:find("Maps") then return { { "M", 0, 0 } } end
   return { { "mantle", "armor_unique", 1, 2, "Mantle", "Плащ", 0, nil, nil, 0, nil } }
 end
@@ -845,6 +856,7 @@ end
 
   it("gives the icon address of static and runtime points, with the dot for notable loot", () => {
     const base = "pack://application:,,,/Core;component/Assets/BG3Atlas/";
+    expect(q('Pts.AddDynamic("hidden_stash", { id = "dig", x = 1, y = 1, map = "M", flags = 4 }) Pts.AddDynamic("hidden_stash", { id = "spot", x = 1, y = 1, map = "M", flags = 68 }) return Pts.IconUri(Pts.Get("dig")) .. " " .. Pts.IconUri(Pts.Get("spot"))')).toBe(`${base}hidden_stash.png ${base}hidden_spot.png`);
     expect(q('Pts.AddDynamic("chest", { id = "box", x = 1, y = 1, map = "M", loot = { "x" } }) return Pts.IconUri({ id = "mantle" }) .. " " .. Pts.IconUri(Pts.ByCategory().chest[1]) .. " " .. Pts.IconUri({ id = "mantle", loot = {} })')).toBe(`${base}armor_unique.png ${base}chest_loot.png ${base}armor_unique.png`);
   });
 
@@ -867,7 +879,7 @@ local off = {}
 local found = {}
 BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring }
 BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function() return false end, SetFound = function(id) found[#found + 1] = id end }
-BG3Atlas.Points = { SetOffstage = function(id) off[#off + 1] = id return true end }
+BG3Atlas.Points = { SetOffstage = function(id, on) if on ~= false then off[#off + 1] = id end return on ~= false end }
 Ext.Events = { SessionLoaded = { Subscribe = function() end } }
 Ext.Entity = { Get = function(id) if id == "stub" then return {} elseif id == "world" then return { Transform = {} } elseif id == "bag" then return { InventoryMember = {} } end end }
 BG3Atlas.Owner = { IsOurs = function() return true end }
@@ -911,6 +923,10 @@ Osi = { IsPlayer = function(g) return players[g] and 1 or 0 end, IsContainer = f
 
   it("takes the uuid from the end of a guid string", () => {
     expect(run(["../Server/Events.lua"], 'BG3Atlas.Events.Uuid("S_GOB_DrowCommander_25721313-0c15-4935-8176-9f134385451b")', stub)).toBe("25721313-0c15-4935-8176-9f134385451b");
+  });
+
+  it("reports bodies the party looks into", () => {
+    expect(ev('handlers.CharacterLootedCharacter("S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12", "S_Goblin_770e6121-e69a-4d9d-a603-b722cc44c4ff") handlers.CharacterLootedCharacter("S_DEN_Smith_e2ad06ec-8034-479a-9f69-b86faea6dc79", "S_Goblin_e9af18c3-67a7-45d7-889a-90880a5426c4")')).toBe("open:770e6121-e69a-4d9d-a603-b722cc44c4ff");
   });
 
   it("reports containers a player starts using, not other items or other users", () => {

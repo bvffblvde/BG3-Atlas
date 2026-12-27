@@ -67,6 +67,12 @@ listen("UseStarted", 2, function(character, item)
     end
 end)
 
+listen("CharacterLootedCharacter", 2, function(character, body)
+    if yes(Osi.IsPlayer, character) then
+        send("open", body)
+    end
+end)
+
 listen("Opened", 1, function(item)
     if not yes(Osi.IsContainer, item) then
         send("open", item)
