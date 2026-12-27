@@ -78,7 +78,7 @@ Barrels, crates and remains are off by default: there are thousands of them. Not
 **Map**
 - Icons on the journal map (mouse and gamepad pages) and the minimap
 - Hover tooltip with the point's name, on a gamepad the name shows in the panel
-- Found points are dimmed, or hidden with "Hide found"
+- The "Found" button shows found points dimmed, hides them or shows only them
 - Panel size: normal, large or larger, icon labels grow with it
 - Hide the game's map legend; the larger panel sizes hide it by themselves
 - Fight areas with the enemies in them: a ring goes away once the fight is over and stays faint until the story brings the enemies
@@ -110,7 +110,7 @@ Enable or disable the mod from the main menu, not while a save is loaded.
 | Mark or unmark as found | Hover the icon and press `F` | Move the map cursor onto it and press `RB` |
 | Explored only or everywhere | The button in the panel | `LB` |
 | Map style: default, no grid, clear (no grid, and the fog is see-through while icons show everywhere) | The button in the panel | `LT` |
-| Panel size, legend | The buttons under the categories | D-pad down past the categories, then the "On/off" button |
+| Panel size, legend, found, fights | The buttons under the categories | D-pad down past the categories, then the "On/off" button |
 | Search | Type in the search box | Not available |
 
 `F` does nothing while you type in the search box.
@@ -118,7 +118,7 @@ Enable or disable the mod from the main menu, not while a save is loaded.
 <details>
 <summary><b>Settings and console commands</b></summary>
 
-Category filters, "Hide found" and "Explored only" are saved to
+Category filters and the panel buttons are saved to
 `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\Script Extender\BG3Atlas\settings.json`.
 
 In the Script Extender console:

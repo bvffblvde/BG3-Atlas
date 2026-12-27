@@ -397,3 +397,9 @@ Third session, batch check in Act 3 (Lower City save) and Act 2, whole levels co
 - Bug: the cage of Lae'zel (`Makeshift Trap`) stayed on the map after she was freed, because the story removes the object without any event. A trap whose object is missing for 10 seconds within 40 m of the party is marked as gone. In Act 1 this was the only one of 309 traps without an object.
 - Killing every member of a fight removes its ring from the open map in about 7 seconds.
 - Possible cleanup: `Damaged Snare Trap`, `Torn Net Trap`, `Crushed Spike Trap` and `Smashed Cage` are broken scenery, not working traps.
+
+## Release 1.3.0 (prepared 2026-12-27)
+
+- Version64 36451009484029952. Texts, pictures and the zip are in `dist/release/v1.3.0/` (not in git). The tag `v1.3.0` is set when the file goes up on Nexus.
+- Nexus rules read on 2026-12-27: game files and images need permission of the owner. The BG3 fan content terms (baldursgate3.game/bg3-fan-content-terms) cover mods with textures and forbid payment for them. Page pictures with game art are not mentioned anywhere (unverified).
+- Nexus AI rules change on 2027-01-02, the tags and the disclosure of the mod page have to match them.
