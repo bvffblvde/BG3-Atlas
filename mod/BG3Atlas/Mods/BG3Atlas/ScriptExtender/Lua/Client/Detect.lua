@@ -37,6 +37,17 @@ local openable = {
     locked_door = true,
 }
 
+local placed = {
+    chest = true,
+    container = true,
+    remains = true,
+    trap = true,
+    lever = true,
+    locked_door = true,
+}
+
+local noted = 4 | 8
+
 local queue = nil
 local queueMap = nil
 local cursor = 1
@@ -49,7 +60,7 @@ local lastError = nil
 local offstageChanged = false
 
 local function resetStats()
-    stats = { checked = 0, itemsSeen = 0, full = 0, empty = 0, unreadable = 0, missing = 0, marked = 0 }
+    stats = { checked = 0, itemsSeen = 0, full = 0, empty = 0, unreadable = 0, missing = 0, marked = 0, left = 0, came = 0 }
 end
 
 resetStats()
@@ -57,10 +68,10 @@ resetStats()
 function Detect.BuildQueue(byCategory, map)
     local out = {}
     for cat, list in pairs(byCategory) do
-        if itemCategories[cat] or containerCategories[cat] or openable[cat] or cat == "boss" then
+        if itemCategories[cat] or containerCategories[cat] or openable[cat] or placed[cat] or cat == "boss" then
             for _, pt in ipairs(list) do
                 if pt.map == map then
-                    out[#out + 1] = { id = pt.id, cat = cat, map = pt.map, x = pt.x, y = pt.y, name = pt.name }
+                    out[#out + 1] = { id = pt.id, cat = cat, map = pt.map, x = pt.x, y = pt.y, name = pt.name, flags = pt.flags }
                 end
             end
         end
@@ -114,12 +125,22 @@ local function check(entry, near)
         return
     end
     stats.checked = stats.checked + 1
-    local ok, entity = pcall(Ext.Entity.Get, entry.id)
+    local ok, entity = pcall(BG3Atlas.Live.Entity, entry.id)
     if not ok then
         entity = nil
     end
     if not entity then
         stats.missing = stats.missing + 1
+    end
+    if entity and placed[entry.cat] and ((entry.flags or 0) & noted) == 0 then
+        local off = P.Get(entity, "OffStage") ~= nil
+        if Points.SetOffstage(entry.id, off) then
+            offstageChanged = true
+            stats[off and "left" or "came"] = stats[off and "left" or "came"] + 1
+        end
+        if off then
+            return
+        end
     end
     if entity and openable[entry.cat] and P.Get(entity, "HasOpened") then
         mark(entry, "opened before")
@@ -178,7 +199,7 @@ local function logStats()
         return
     end
     lastStats = now
-    P.Log(string.format("detect %s: queue %d, checked %d, items seen %d, containers full %d empty %d unreadable %d, missing %d, marked %d", P.Str(queueMap), queue and #queue or 0, stats.checked, stats.itemsSeen, stats.full, stats.empty, stats.unreadable, stats.missing, stats.marked))
+    P.Log(string.format("detect %s: queue %d, checked %d, items seen %d, containers full %d empty %d unreadable %d, missing %d, marked %d, hidden until the story %d, appeared %d", P.Str(queueMap), queue and #queue or 0, stats.checked, stats.itemsSeen, stats.full, stats.empty, stats.unreadable, stats.missing, stats.marked, stats.left, stats.came))
     resetStats()
 end
 

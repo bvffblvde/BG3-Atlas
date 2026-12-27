@@ -51,7 +51,7 @@ local function step()
                 character = P.Get(e, "ClientCharacter") ~= nil,
                 hp = health and P.Get(health, "Hp"),
                 party = P.Get(e, "PartyMember") ~= nil,
-                static = Points.Has(id),
+                static = BG3Atlas.Live.Point(id) ~= nil,
                 summon = P.Get(e, "IsSummon") ~= nil,
             }
             if Corpses.Candidate(info) then

@@ -75,12 +75,13 @@ function Points.IconUri(pt)
     return "pack://application:,,,/Core;component/Assets/BG3Atlas/" .. ids[pt.id] .. (loot and "_loot" or "") .. ".png"
 end
 
-function Points.SetOffstage(id)
+function Points.SetOffstage(id, off)
     local pt = byId[id]
-    if not pt or pt.offstage then
+    off = off ~= false
+    if not pt or (pt.offstage == true) == off then
         return false
     end
-    pt.offstage = true
+    pt.offstage = off
     return true
 end
 

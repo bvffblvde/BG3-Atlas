@@ -12,10 +12,21 @@ function Events.Uuid(guid)
     return guid:match("(%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x)$")
 end
 
+local function original(id)
+    local ok, template = pcall(function()
+        return Ext.Entity.Get(id).OriginalTemplate.OriginalTemplate
+    end)
+    return ok and template ~= id and Events.Uuid(template) or nil
+end
+
 local function send(kind, guid)
     local id = Events.Uuid(guid)
     if id then
         Ext.ServerNet.BroadcastMessage(Events.Channel, kind .. ":" .. id)
+        local template = original(id)
+        if template then
+            Ext.ServerNet.BroadcastMessage(Events.Channel, kind .. ":" .. template)
+        end
     end
 end
 

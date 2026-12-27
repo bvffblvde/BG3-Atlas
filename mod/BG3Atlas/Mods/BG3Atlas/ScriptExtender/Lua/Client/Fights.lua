@@ -50,7 +50,7 @@ local function allDead(row)
     end
     for _, id in ipairs(members) do
         if not BG3Atlas.Found.IsFound(BG3Atlas.Movers.AllyKey(id)) then
-            local ok, entity = pcall(Ext.Entity.Get, id)
+            local ok, entity = pcall(BG3Atlas.Live.Entity, id)
             local health = ok and entity and P.Get(entity, "Health")
             local hp = health and P.Get(health, "Hp")
             if type(hp) ~= "number" or hp > 0 then

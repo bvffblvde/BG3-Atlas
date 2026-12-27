@@ -9,7 +9,7 @@ const { lua, lauxlib, lualib, to_luastring, to_jsstring } = fengari;
 const luaDir = path.join(repoRoot, "mod", "BG3Atlas", "Mods", "BG3Atlas", "ScriptExtender", "Lua", "Client");
 
 const stubs = `
-BG3Atlas = { Points = { ByCategory = function() return {} end }, Settings = { Language = function() return "ru" end } }
+BG3Atlas = { Points = { ByCategory = function() return {} end }, Settings = { Language = function() return "ru" end }, Live = { Entity = function(id) return Ext.Entity.Get(id) end, Point = function(id) return id end } }
 Ext = { Json = { Parse = function() error("bad json") end }, IO = {} }
 `;
 
@@ -427,12 +427,63 @@ describe("Detect", () => {
 
   it("queues only detectable points of the current map", () => {
     const expr = `(function() local q = BG3Atlas.Detect.BuildQueue(${byCategory}, "WLD") local ids = {} for _, e in ipairs(q) do ids[#ids + 1] = e.id end table.sort(ids) return table.concat(ids, ",") end)()`;
-    expect(run(["Detect.lua"], expr, detectStubs)).toBe("c1,c2,s1");
+    expect(run(["Detect.lua"], expr, detectStubs)).toBe("c1,c2,l1,s1");
   });
 
   it("finds queued points near the player", () => {
     const expr = `(function() local q = BG3Atlas.Detect.BuildQueue(${byCategory}, "WLD") local ids = {} for _, e in ipairs(BG3Atlas.Detect.Near(q, 11, 11, 40)) do ids[#ids + 1] = e.id end table.sort(ids) return table.concat(ids, ",") end)()`;
-    expect(run(["Detect.lua"], expr, detectStubs)).toBe("c1,s1");
+    expect(run(["Detect.lua"], expr, detectStubs)).toBe("c1,l1,s1");
+  });
+});
+
+describe("Live", () => {
+  const stub = `BG3Atlas.Probe = { Get = function(o, k) return o and o[k] end, Uuid = function(e) return e.uuid end, Str = tostring, Log = function() end }
+BG3Atlas.Points = { Has = function(id) return id == "crate" or id == "plain" end }
+BG3Atlas.World = { Ready = function() return true end }
+local function thing(uuid, root) return { uuid = uuid, GameObjectVisual = { RootTemplateId = root } } end
+local world = { live1 = thing("live1", "crate"), plain = thing("plain", "plain"), rat = thing("rat", "generic") }
+Ext.Entity = { Get = function(id) return world[id] end, GetAllEntitiesWithComponent = function() return { world.live1, world.plain, world.rat } end }
+Ext.Timer = { WaitFor = function() end }
+local onLoad
+Ext.Events = { SessionLoaded = { Subscribe = function(_, fn) onLoad = fn end } }
+`;
+  const live = (body: string) => run(["Live.lua"], `(function() local V = BG3Atlas.Live ${body} end)()`, stub);
+
+  it("finds objects of nested levels, the game gives them a new id and keeps ours as the template", () => {
+    expect(live('local a = V.Entity("crate") V.Scan() local b = V.Entity("crate") return tostring(a) .. " " .. b.uuid .. " " .. V.Entity("plain").uuid')).toBe("nil live1 plain");
+  });
+
+  it("tells which point a live object belongs to", () => {
+    expect(live('V.Scan() return V.Point("live1") .. " " .. V.Point("plain") .. " " .. tostring(V.Point("rat")) .. " " .. tostring(V.Point("nope"))')).toBe("crate plain nil nil");
+  });
+
+  it("forgets everything when another save is loaded", () => {
+    expect(live('V.Scan() onLoad() return tostring(V.Entity("crate"))')).toBe("nil");
+  });
+});
+
+describe("Detect.Check placed objects that are not in the world yet", () => {
+  const stub = `BG3Atlas.Probe = { Get = function(o, k) return o and o[k] end, Str = tostring, Log = function() end }
+BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function() return false end, SetFound = function() end }
+local off = {}
+BG3Atlas.Points = { SetOffstage = function(id, on) off[#off + 1] = id .. "=" .. tostring(on) return true end }
+Ext.Entity = { Get = function(id) if id == "hidden" then return { OffStage = {} } end if id == "there" then return {} end return nil end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+`;
+  const check = (id: string, cat: string, flags = 0) => run(["Detect.lua"], `(function() BG3Atlas.Detect.Check({ id = "${id}", cat = "${cat}", flags = ${flags}, map = "M", x = 0, y = 0, name = "n" }, false) return table.concat(off, ",") end)()`, stub);
+
+  it("hides them while the game keeps them off stage and shows them when they appear", () => {
+    for (const cat of ["chest", "container", "remains", "trap", "lever", "locked_door"]) {
+      expect(check("hidden", cat)).toBe("hidden=true");
+      expect(check("there", cat)).toBe("there=false");
+      expect(check("missing", cat)).toBe("");
+    }
+  });
+
+  it("keeps buried stashes and objects that carry a note", () => {
+    expect(check("hidden", "hidden_stash")).toBe("");
+    expect(check("hidden", "trap", 6)).toBe("");
+    expect(check("hidden", "chest", 8)).toBe("");
   });
 });
 
@@ -553,6 +604,10 @@ end
     expect(q('Pts.AddDynamic("chest", { id = "box", x = 1, y = 1, map = "M", loot = { "x" } }) return Pts.IconUri({ id = "mantle" }) .. " " .. Pts.IconUri(Pts.ByCategory().chest[1]) .. " " .. Pts.IconUri({ id = "mantle", loot = {} })')).toBe(`${base}armor_unique.png ${base}chest_loot.png ${base}armor_unique.png`);
   });
 
+  it("brings a point back from off stage", () => {
+    expect(q('local a = Pts.SetOffstage("mantle", false) Pts.SetOffstage("mantle", true) local b = Pts.SetOffstage("mantle", false) return tostring(a) .. tostring(b) .. tostring(Pts.ByCategory().armor_unique[1].offstage)')).toBe("falsetruefalse");
+  });
+
   it("marks a point as off stage once and reports the change", () => {
     expect(q('local a = Pts.SetOffstage("mantle") local b = Pts.SetOffstage("mantle") local c = Pts.SetOffstage("nope") return tostring(a) .. tostring(b) .. tostring(c) .. tostring(Pts.ByCategory().armor_unique[1].offstage)')).toBe("truefalsefalsetrue");
   });
@@ -597,6 +652,12 @@ Osi = { IsPlayer = function(g) return players[g] and 1 or 0 end, IsContainer = f
     const u = (n: number) => `0000000${n}-0000-0000-0000-000000000000`;
     const player = '"S_Player_Laezel_58a69333-40bf-8358-1d17-fff240d7fb12"';
     expect(ev(`handlers.AttemptedDisarm("T_${u(1)}", ${player}, "x", 1) handlers.AttemptedDisarm("T_${u(2)}", ${player}, "x", 0) handlers.DestroyedBy("M_${u(3)}", "a", "b", "c") handlers.Opened("D_${u(4)}") handlers.Opened("CONT_Crate_770e6121-e69a-4d9d-a603-b722cc44c4ff") handlers.UseStarted(${player}, "L_${u(5)}")`)).toBe(`disarm:${u(1)} gone:${u(3)} open:${u(4)} use:${u(5)}`);
+  });
+
+  it("also reports the template of an object from a nested level, the map knows it by that id", () => {
+    const u = (n: number) => `0000000${n}-0000-0000-0000-000000000000`;
+    const entities = `Ext.Entity = { Get = function(id) if id == "${u(1)}" then return { OriginalTemplate = { OriginalTemplate = "${u(2)}" } } end return { OriginalTemplate = { OriginalTemplate = id } } end }`;
+    expect(ev(`${entities} handlers.Opened("D_${u(1)}") handlers.Opened("D_${u(3)}")`)).toBe(`open:${u(1)} open:${u(2)} open:${u(3)}`);
   });
 
   it("takes the uuid from the end of a guid string", () => {

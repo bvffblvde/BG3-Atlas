@@ -75,7 +75,7 @@ local function step()
         for _, pt in ipairs(Points.ByCategory()[cat] or {}) do
             if pt.map == map then
                 Movers.Restore(pt)
-                local ok, entity = pcall(Ext.Entity.Get, pt.id)
+                local ok, entity = pcall(BG3Atlas.Live.Entity, pt.id)
                 if Movers.CheckAlly(pt, ok and entity) then
                     joined = joined + 1
                     P.Log("companion, hidden: " .. P.Str(pt.name))
