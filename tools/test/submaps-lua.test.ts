@@ -57,6 +57,11 @@ describe("Submaps.AreaBox", () => {
     expect(show(1026.44, 1235.01)).toBe("984 1170 1068 1300");
   });
 
+  it("accepts the Underdark, whose named centre is not the middle of its box", () => {
+    const underdark = "{ world = { 1675, 1675 }, ai = { 2115.5, 1218 }, offset = { -154.75, -29.5 }, min = { 0.6759546995162964, 0 }, max = { 0.8449511528015137, 0.4450603425502777 } }";
+    expect(show(1260.92, 1224.72, underdark)).toBe("1055 934 1412 1476");
+  });
+
   it("gives nothing when the numbers do not fit the centre the game names or are missing", () => {
     expect(show(900, 1235)).toBe("nil");
     expect(show(1026.44, 1235.01, "{ world = { 1675, 1675 } }")).toBe("nil");

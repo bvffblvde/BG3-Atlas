@@ -67,8 +67,6 @@ function Submaps.Keys(map, submap, floor)
     return out
 end
 
-Submaps.CentreTolerance = 3
-
 function Submaps.AreaBox(shown, x, y)
     local world, ai, offset, low, high = shown.world, shown.ai, shown.offset, shown.min, shown.max
     if not (world and ai and offset and low and high) then
@@ -82,7 +80,7 @@ function Submaps.AreaBox(shown, x, y)
         y1 = top + (1 - high[2]) * ai[2],
         y2 = top + (1 - low[2]) * ai[2],
     }
-    if math.abs((box.x1 + box.x2) / 2 - x) > Submaps.CentreTolerance or math.abs((box.y1 + box.y2) / 2 - y) > Submaps.CentreTolerance then
+    if x < box.x1 or x > box.x2 or y < box.y1 or y > box.y2 then
         return nil
     end
     return box

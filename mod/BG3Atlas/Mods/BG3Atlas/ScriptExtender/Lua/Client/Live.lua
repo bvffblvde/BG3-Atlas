@@ -54,6 +54,10 @@ function Live.Entity(id)
     id = Points.Base(id)
     local pt = Points.Get(id)
     if pt and ((pt.flags or 0) & copied) ~= 0 then
+        local own = Ext.Entity.Get(id)
+        if own then
+            return own
+        end
         for _, live in ipairs(instances[id] or {}) do
             local entity = Ext.Entity.Get(live)
             if entity and atPoint(pt, entity) then

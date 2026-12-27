@@ -577,6 +577,11 @@ Ext.Events = { SessionLoaded = { Subscribe = function(_, fn) onLoad = fn end } }
     expect(live('put("far", { -1087, 0, -946 }) put("real", { 101, 0, -50 }) V.Scan() return show()')).toBe("real");
   });
 
+  it("takes the object that carries the id of the point, wherever it was moved", () => {
+    expect(live('put("far", { -1087, 0, -946 }) put("trunk", { 100, 0, -50 }) V.Scan() return show()')).toBe("trunk");
+    expect(live('put("trunk", { 400, 0, -50 }) V.Scan() return show()')).toBe("trunk");
+  });
+
   it("follows the swap of the two versions of a place", () => {
     expect(live('put("far", { -1087, 0, -946 }) V.Scan() local a = show() put("real", { 101, 0, -50 }) V.Scan() local b = show() world.real = nil return a .. " " .. b .. " " .. show()')).toBe("none real none");
   });
