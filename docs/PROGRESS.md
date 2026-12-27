@@ -369,7 +369,6 @@ Third session, batch check in Act 3 (Lower City save) and Act 2, whole levels co
 - New string for the translator: `heldBy` ("Where").
 - Marks made by the bug above are repaired once per map and save: a found item that lies in a container nobody ever opened is unmarked (`Holders.NeverTaken`, `Found.Repair`). Items in the pockets of people keep their marks, most of those were sold to traders, `F` unmarks them.
 - Verified in game with the final build, icons more than 5 m away from their object: Act 1 none of 828, Act 2 none, Act 3 one (Map of Murder, 9 m). The repair removed 4 marks in the Act 1 save and 43 in the Act 3 save. A pressure plate, a trap button and three trapped chests marked themselves (one opened, two were destroyed by their own trap). A fourth, locked chest did not react to the console at all, so nothing was marked there. Two keys carried by people stayed unmarked while the player stood next to them. No new errors in the log.
-- Still to check by playing: disarming a trap, gamepad and split screen with the new icons.
 - Open: 35 points of `WLD_Hag_C_Evil` stand 1500 m away while the illusion of the tea house is up; dense barrels can cover the icon of a trader.
 
 ## Panel in the style of the game, fights that go away, full live run (2026-12-27)
@@ -387,4 +386,14 @@ Third session, batch check in Act 3 (Lower City save) and Act 2, whole levels co
 - Pictures for the mod page: `Ext.Loca.UpdateTranslatedString` puts English texts into a running Russian game, only in memory.
 - Once in about 20 map openings the map came up without the panel, right after a dialogue was stopped from the console and the party teleported. Reopening the map brought it back and it could not be repeated (17 more tries). Cause unknown. The log now says `map open without the panel` with the reason (`no widget` or `empty`) when it lasts 2 s.
 - README pictures (`tools/media.ts`) still show the old vector icons: the new medallions hold Larian art, which does not go into git.
-- Still to check by playing: gamepad and split screen with the new panel, disarming a trap.
+
+## Gamepad and split screen run (2026-12-27)
+
+- Checked with two virtual pads: D-pad, A, LB, LT, RB, L3, R3, sizes, legend, fights and found modes, the fight card under the pad cursor, both panels in split screen one by one and at the same time.
+- Bug: in split screen the D-pad and A could be dead for both players while LB and LT changed the other half. `PerDeviceData.InputPlayerIndex` can keep the old player after the second one joins (also seen in a log of 2026-12-01). `InputScheme.DeviceLists` is right, so it goes first and the slots only fill in pads it does not list (`Hotkey.Owners`).
+- Bug: a pad that disconnects and comes back gets a new SDL number, so `3 + number` pointed to nobody. After each press the mod looks which game device holds that button (`InputManager.InputStates`) and remembers it (`Hotkey.PressedDevice`). Verified by unplugging both pads in a running game.
+- Bug: the left stick moved the map cursor and the selected row of the panel together. Moves are ignored while the stick is pushed and no D-pad button is down (`Hotkey.NavAllowed`).
+- Disarming a trap: a failed roll leaves the icon, a success marks it at once. A spike trap that fires stays armed and keeps its icon.
+- Bug: the cage of Lae'zel (`Makeshift Trap`) stayed on the map after she was freed, because the story removes the object without any event. A trap whose object is missing for 10 seconds within 40 m of the party is marked as gone. In Act 1 this was the only one of 309 traps without an object.
+- Killing every member of a fight removes its ring from the open map in about 7 seconds.
+- Possible cleanup: `Damaged Snare Trap`, `Torn Net Trap`, `Crushed Spike Trap` and `Smashed Cage` are broken scenery, not working traps.
