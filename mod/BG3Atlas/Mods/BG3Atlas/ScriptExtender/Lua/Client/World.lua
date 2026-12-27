@@ -8,7 +8,7 @@ World.SettleMs = 2000
 local since = nil
 
 local function isRunning(state)
-    return P.Str(state):find("Running", 1, true) ~= nil
+    return P.Str(state):match("%a+$") == "Running"
 end
 
 function World.Ready()

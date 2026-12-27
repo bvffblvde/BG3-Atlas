@@ -15,6 +15,7 @@ Ext.Vars.RegisterModVariable(Found.ModUuid, Found.Var, {
 })
 
 local cache = nil
+local autos = {}
 local synced = false
 local version = 0
 
@@ -41,7 +42,9 @@ local function load()
         end
         if cache then
             for id, on in pairs(cache) do
-                fresh[id] = on
+                if not (autos[id] and fresh[id] == false) then
+                    fresh[id] = on
+                end
             end
             version = version + 1
         end
@@ -53,12 +56,12 @@ local function load()
     return cache
 end
 
-local codes = { on = true, off = false, clear = "clear" }
+local codes = { on = true, auto = true, off = false, clear = "clear" }
 
-function Found.Encode(id, value)
+function Found.Encode(id, value, auto)
     local code = "clear"
     if value == true then
-        code = "on"
+        code = auto and "auto" or "on"
     elseif value == false then
         code = "off"
     end
@@ -77,10 +80,13 @@ function Found.Decode(payload)
     if value == "clear" then
         return id, nil
     end
-    return id, value
+    return id, value, code == "auto"
 end
 
-function Found.Apply(stored, id, value)
+function Found.Apply(stored, id, value, auto)
+    if auto and type(stored) == "table" and stored[id] == false then
+        return stored
+    end
     local copy = {}
     if type(stored) == "table" then
         for k, on in pairs(stored) do
@@ -103,15 +109,16 @@ function Found.IsBlocked(id)
     return load()[id] == false
 end
 
-local function store(id, value)
+local function store(id, value, auto)
     local set = load()
     if set[id] == value then
         return
     end
     set[id] = value
+    autos[id] = auto or nil
     version = version + 1
     if Ext.IsClient() then
-        local ok, err = pcall(Ext.ClientNet.PostMessageToServer, Found.Channel, Found.Encode(id, value))
+        local ok, err = pcall(Ext.ClientNet.PostMessageToServer, Found.Channel, Found.Encode(id, value, auto))
         if not ok and BG3Atlas.Probe then
             BG3Atlas.Probe.Log("found message failed: " .. tostring(err))
         end
@@ -119,7 +126,7 @@ local function store(id, value)
     end
     local v = vars()
     if v then
-        v[Found.Var] = Found.Apply(v[Found.Var], id, value)
+        v[Found.Var] = Found.Apply(v[Found.Var], id, value, auto)
     end
 end
 
@@ -131,7 +138,7 @@ function Found.SetFound(id, on)
     if (set[id] == true) == (on == true) then
         return
     end
-    store(id, on and true or nil)
+    store(id, on and true or nil, true)
 end
 
 function Found.Toggle(id)
@@ -146,19 +153,20 @@ end
 
 function Found.Reset()
     cache = nil
+    autos = {}
     synced = false
     version = version + 1
 end
 
 if Ext.IsServer() then
     Ext.RegisterNetListener(Found.Channel, function(_, payload)
-        local id, value = Found.Decode(payload)
+        local id, value, auto = Found.Decode(payload)
         if not id then
             return
         end
         local v = vars()
         if v then
-            v[Found.Var] = Found.Apply(v[Found.Var], id, value)
+            v[Found.Var] = Found.Apply(v[Found.Var], id, value, auto)
             if BG3Atlas.Probe then
                 BG3Atlas.Probe.Log("found saved on server " .. id .. " " .. tostring(value))
             end

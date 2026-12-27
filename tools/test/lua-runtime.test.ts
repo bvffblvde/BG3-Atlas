@@ -308,7 +308,22 @@ describe("Found", () => {
 
   it("sends a clear when auto detection unmarks a point", () => {
     const expr = "(function() local F = BG3Atlas.Found F.SetFound('a', true) F.SetFound('a', false) return table.concat(sent, ' ') end)()";
-    expect(run(["../Shared/Found.lua"], expr, pre(""))).toBe("BG3Atlas_Found|on:a BG3Atlas_Found|clear:a");
+    expect(run(["../Shared/Found.lua"], expr, pre(""))).toBe("BG3Atlas_Found|auto:a BG3Atlas_Found|clear:a");
+  });
+
+  it("keeps a manually cleared point cleared when auto detection ran before the save arrived", () => {
+    const expr = "(function() local F = BG3Atlas.Found F.SetFound('a', true) F.SetFound('b', true) saved.Found = { a = false } return tostring(F.IsFound('a')) .. tostring(F.IsBlocked('a')) .. tostring(F.IsFound('b')) end)()";
+    expect(run(["../Shared/Found.lua"], expr, pre(""))).toBe("falsetruetrue");
+  });
+
+  it("lets a manual mark made before the save arrived win over the save", () => {
+    const expr = "(function() local F = BG3Atlas.Found F.SetFound('a', true) F.Toggle('a') F.Toggle('a') saved.Found = { a = false } return tostring(F.IsFound('a')) end)()";
+    expect(run(["../Shared/Found.lua"], expr, pre(""))).toBe("true");
+  });
+
+  it("does not let an auto mark replace a manual clear on the server", () => {
+    const expr = "(function() local fn = listeners.BG3Atlas_Found fn('BG3Atlas_Found', 'off:a') fn('BG3Atlas_Found', 'auto:a') fn('BG3Atlas_Found', 'auto:b') local kept = tostring(saved.Found.a) .. tostring(saved.Found.b) fn('BG3Atlas_Found', 'on:a') return kept .. tostring(saved.Found.a) end)()";
+    expect(run(["../Shared/Found.lua"], expr, pre('side = "server"'))).toBe("falsetruetrue");
   });
 
   it("decodes only well formed messages", () => {
@@ -324,6 +339,21 @@ describe("Found", () => {
   it("keeps marks made before the saved variable reached the client", () => {
     const expr = "(function() local F = BG3Atlas.Found F.Toggle('a') saved.Found = { b = true } return tostring(F.IsFound('a')) .. tostring(F.IsFound('b')) end)()";
     expect(run(["../Shared/Found.lua"], expr, pre(""))).toBe("truetrue");
+  });
+});
+
+describe("World.Ready", () => {
+  const worldStubs = `
+local now, state = 0, "PrepareRunning"
+BG3Atlas.Probe = { Str = tostring, Log = function() end }
+Ext.Utils = { GetGameState = function() return state end }
+Ext.Timer = { MonotonicTime = function() return now end }
+Ext.Events = { GameStateChanged = { Subscribe = function() end } }
+`;
+
+  it("waits for the game to run and does not take the loading screen for it", () => {
+    const expr = "(function() local W = BG3Atlas.World local out = {} W.Ready() now = 5000 out[1] = tostring(W.Ready()) state = 'Running' out[2] = tostring(W.Ready()) now = 7000 out[3] = tostring(W.Ready()) return table.concat(out, ' ') end)()";
+    expect(run(["World.lua"], expr, worldStubs)).toBe("false false true");
   });
 });
 
