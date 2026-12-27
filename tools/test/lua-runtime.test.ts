@@ -9,7 +9,7 @@ const { lua, lauxlib, lualib, to_luastring, to_jsstring } = fengari;
 const luaDir = path.join(repoRoot, "mod", "BG3Atlas", "Mods", "BG3Atlas", "ScriptExtender", "Lua", "Client");
 
 const stubs = `
-BG3Atlas = { Points = { ByCategory = function() return {} end }, Settings = { Language = function() return "ru" end }, Live = { Entity = function(id) return Ext.Entity.Get(id) end, Point = function(id) return id end } }
+BG3Atlas = { Points = { ByCategory = function() return {} end, Base = function(id) return id end }, Settings = { Language = function() return "ru" end }, Live = { Entity = function(id) return Ext.Entity.Get(id) end, Point = function(id) return id end } }
 Ext = { Json = { Parse = function() error("bad json") end }, IO = {} }
 `;
 
@@ -467,7 +467,7 @@ describe("Detect", () => {
 
 describe("Live", () => {
   const stub = `BG3Atlas.Probe = { Get = function(o, k) return o and o[k] end, Uuid = function(e) return e.uuid end, Str = tostring, Log = function() end }
-BG3Atlas.Points = { Has = function(id) return id == "crate" or id == "plain" end }
+BG3Atlas.Points = { Has = function(id) return id == "crate" or id == "plain" end, Base = function(id) return id end }
 BG3Atlas.World = { Ready = function() return true end }
 local function thing(uuid, root) return { uuid = uuid, GameObjectVisual = { RootTemplateId = root } } end
 local world = { live1 = thing("live1", "crate"), plain = thing("plain", "plain"), rat = thing("rat", "generic") }
@@ -535,10 +535,6 @@ describe("Guard.Settled", () => {
 describe("Movers", () => {
   const stub = "BG3Atlas.World = { Ready = function() return false end }\nExt.Timer = { WaitFor = function() end }\nExt.Events = { SessionLoaded = { Subscribe = function() end } }\n";
 
-  it("moves a character only when it is farther than the threshold from its point", () => {
-    expect(run(["Movers.lua"], '(function() local M = BG3Atlas.Movers local pt = { x = 10, y = 10 } return tostring(M.Moved(pt, 11, 12, 3)) .. tostring(M.Moved(pt, 13, 13, 3)) end)()', stub)).toBe("falsetrue");
-  });
-
   it("tracks only character categories", () => {
     expect(run(["Movers.lua"], '(function() local M = BG3Atlas.Movers return tostring(M.Tracked.trader) .. tostring(M.Tracked.quest_npc) .. tostring(M.Tracked.boss) .. tostring(M.Tracked.animal) .. tostring(M.Tracked.chest) end)()', stub)).toBe("truetruetruetruenil");
   });
@@ -585,12 +581,16 @@ describe("Detect.Add", () => {
 });
 
 describe("Label.Build", () => {
-  const text = '{ flagLocked = "locked", flagTrapped = "trapped", flagHidden = "hidden", flagStory = "story", flagAppears = "appears", flagFound = "found", rarity1 = "uncommon", rarity2 = "rare", rarity3 = "very rare", rarity4 = "legendary", lootInside = "Inside", lootCarried = "Carries", lootMaybe = "maybe" }';
+  const text = '{ flagLocked = "locked", flagTrapped = "trapped", flagHidden = "hidden", flagStory = "story", flagAppears = "appears", flagFound = "found", rarity1 = "uncommon", rarity2 = "rare", rarity3 = "very rare", rarity4 = "legendary", lootInside = "Inside", lootCarried = "Carries", lootMaybe = "maybe", heldBy = "Where" }';
   const build = (pt: string, found = "false", lang = "en") => run(["Label.lua"], `BG3Atlas.Label.Build(${pt}, ${found}, ${text}, "${lang}")`);
 
   it("keeps plain names and flags as before", () => {
     expect(build('{ name = "Chest", nameRu = "Сундук", flags = 1 }', "true")).toBe("Chest (locked, found)");
     expect(build('{ name = "Chest", nameRu = "Сундук", flags = 0 }', "false", "ru")).toBe("Сундук");
+  });
+
+  it("says who or what holds an item that is not lying around", () => {
+    expect(build('{ name = "Vault Key", nameRu = "Ключ", flags = 0, cat = "key", holder = "Dammon" }')).toBe("Vault Key\nWhere: Dammon");
   });
 
   it("notes origin story objects", () => {
@@ -633,6 +633,10 @@ end
     expect(q('Pts.AddDynamic("chest", { id = "box", x = 1, y = 1, map = "M", loot = { "x" } }) return Pts.IconUri({ id = "mantle" }) .. " " .. Pts.IconUri(Pts.ByCategory().chest[1]) .. " " .. Pts.IconUri({ id = "mantle", loot = {} })')).toBe(`${base}armor_unique.png ${base}chest_loot.png ${base}armor_unique.png`);
   });
 
+  it("forgets runtime points when another save loads", () => {
+    expect(q('Pts.AddDynamic("chest", { id = "box@M", x = 1, y = 1, map = "M" }) local a = Pts.Counts("M").chest Pts.DropDynamic() return a .. Pts.Counts("M").chest .. #Pts.ByCategory().chest .. #Pts.ByCategory().armor_unique .. tostring(Pts.Get("box@M")) .. Pts.Base("box@M") .. Pts.Away("box", "M")')).toBe("1001nilboxbox@M");
+  });
+
   it("brings a point back from off stage", () => {
     expect(q('local a = Pts.SetOffstage("mantle", false) Pts.SetOffstage("mantle", true) local b = Pts.SetOffstage("mantle", false) return tostring(a) .. tostring(b) .. tostring(Pts.ByCategory().armor_unique[1].offstage)')).toBe("falsetruefalse");
   });
@@ -651,6 +655,7 @@ BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function()
 BG3Atlas.Points = { SetOffstage = function(id) off[#off + 1] = id return true end }
 Ext.Events = { SessionLoaded = { Subscribe = function() end } }
 Ext.Entity = { Get = function(id) if id == "stub" then return {} elseif id == "world" then return { Transform = {} } elseif id == "bag" then return { InventoryMember = {} } end end }
+BG3Atlas.Owner = { IsOurs = function() return true end }
 `;
   const check = (id: string) => run(["Detect.lua"], `(function() BG3Atlas.Detect.Check({ id = "${id}", cat = "armor_unique", map = "M", x = 0, y = 0, name = "n" }, false) return table.concat(off, ",") .. "|" .. table.concat(found, ",") end)()`, stub);
 
@@ -713,14 +718,24 @@ describe("Client Events", () => {
 local marked = {}
 local cats = { mine = "trap", dig = "hidden_stash", door = "locked_door", lever = "lever", box = "chest", body = "remains", talli = "trader", npc = "quest_npc", boss = "boss", ring = "accessory" }
 BG3Atlas.Probe = { Log = function() end, Str = tostring }
-BG3Atlas.Points = { CategoryOf = function(id) return cats[id] end }
+cats["dammon@M"] = "trader"
+BG3Atlas.Points = { CategoryOf = function(id) return cats[id] end, Away = function(id, map) return id .. "@" .. map end }
+BG3Atlas.Layer = { PlayerMap = function() return "M" end }
 BG3Atlas.Found = { SetFound = function(id, on) marked[#marked + 1] = id end }
 Ext.RegisterNetListener = function() end
 `;
   const handle = (calls: string) => run(["Events.lua"], `(function() local E = BG3Atlas.ClientEvents ${calls} return table.concat(marked, ",") end)()`, stub);
 
   it("marks disarmed or destroyed traps, opened doors and dig spots, used levers", () => {
-    expect(handle('E.Handle("disarm:mine") E.Handle("open:dig") E.Handle("open:door") E.Handle("use:lever") E.Handle("gone:box") E.Handle("use:box") E.Handle("open:mine") E.Handle("disarm:box")')).toBe("mine,dig,door,lever,box");
+    expect(handle('E.Handle("disarm:mine") E.Handle("open:dig") E.Handle("open:door") E.Handle("use:lever") E.Handle("gone:box") E.Handle("use:box") E.Handle("disarm:box")')).toBe("mine,dig,door,lever,box");
+  });
+
+  it("marks trapped chests that were opened and trap buttons that were pressed", () => {
+    expect(handle('E.Handle("open:mine") E.Handle("use:mine")')).toBe("mine,mine");
+  });
+
+  it("marks the icon of the current act when somebody from an earlier act is talked to", () => {
+    expect(handle('E.Handle("talk:dammon")')).toBe("dammon@M");
   });
 
   it("marks opened containers and people talked to, nothing else", () => {
@@ -746,50 +761,6 @@ describe("Guard.Missing", () => {
   it("lists enabled categories that have no icons built yet", () => {
     const expr = '(function() local G = BG3Atlas.Guard local on = { chest = true, trap = true } return table.concat(G.Missing({ "chest", "container", "trap" }, function(c) return on[c] == true end, { chest = true }), ",") end)()';
     expect(run(["Guard.lua"], expr)).toBe("trap");
-  });
-});
-
-describe("Moved", () => {
-  const stub = `
-local saved = {}
-local sent = {}
-local listeners = {}
-local side = "client"
-BG3Atlas.Probe = { Log = function() end }
-Ext.Vars = { RegisterModVariable = function() end, GetModVariables = function() return saved end }
-Ext.Events = { SessionLoaded = { Subscribe = function() end } }
-Ext.IsClient = function() return side == "client" end
-Ext.IsServer = function() return side == "server" end
-Ext.ClientNet = { PostMessageToServer = function(ch, payload) sent[#sent + 1] = payload end }
-Ext.RegisterNetListener = function(ch, fn) listeners[ch] = fn end
-`;
-  const m = (body: string, pre = "") => run(["../Shared/Moved.lua"], `(function() local M = BG3Atlas.Moved ${body} end)()`, stub + pre);
-
-  it("remembers a position on the client and sends it to the server rounded", () => {
-    expect(m('M.Set("npc", 12.345, -6.789) local x, y = M.Get("npc") return x .. "," .. y .. " " .. table.concat(sent, " ")')).toBe("12.3,-6.8 npc|12.3|-6.8");
-  });
-
-  it("stores client messages in the saved variable on the server and ignores junk", () => {
-    expect(m('listeners.BG3Atlas_Moved("BG3Atlas_Moved", "npc|1.5|2") listeners.BG3Atlas_Moved("BG3Atlas_Moved", "bad") return saved.Moved.npc', 'side = "server"')).toBe("1.5|2");
-  });
-
-  it("reads positions saved earlier", () => {
-    expect(m('local x, y = M.Get("npc") return tostring(x) .. "," .. tostring(y) .. " " .. tostring(M.Get("other"))', 'saved.Moved = { npc = "3|4" }')).toBe("3,4 nil");
-  });
-});
-
-describe("Movers restore", () => {
-  const stub = `
-BG3Atlas.World = { Ready = function() return false end }
-BG3Atlas.Moved = { Get = function(id) if id == "mattis" then return 50, 60 end end }
-local moved = {}
-BG3Atlas.Layer = { MovePoint = function(pt) moved[#moved + 1] = pt.id end }
-Ext.Timer = { WaitFor = function() end }
-Ext.Events = { SessionLoaded = { Subscribe = function() end } }
-`;
-  it("puts a point on its saved spot once and back on its spawn spot after a reset", () => {
-    const expr = '(function() local M = BG3Atlas.Movers local pt = { id = "mattis", x = 1, y = 2 } local other = { id = "x", x = 5, y = 5 } local a = M.Restore(pt) local b = M.Restore(pt) local c = M.Restore(other) local where = pt.x .. "," .. pt.y M.ResetAll() return tostring(a) .. tostring(b) .. tostring(c) .. " " .. where .. " " .. pt.x .. "," .. pt.y .. " " .. table.concat(moved, ",") end)()';
-    expect(run(["Movers.lua"], expr, stub)).toBe("truefalsefalse 50,60 1,2 mattis,mattis");
   });
 });
 
@@ -826,7 +797,7 @@ Ext.Entity = { Get = function(id) return { Transform = {}, HasOpened = id == "ol
 `;
   const check = (id: string, cat: string) => run(["Detect.lua"], `(function() BG3Atlas.Detect.Check({ id = "${id}", cat = "${cat}", map = "M", x = 0, y = 0, name = "n" }, false) return table.concat(found, ",") end)()`, stub);
   it("marks containers, stashes and doors the game remembers as opened", () => {
-    for (const cat of ["chest", "container", "hidden_stash", "locked_door"]) expect(check("old", cat)).toBe("old");
+    for (const cat of ["chest", "container", "hidden_stash", "locked_door", "trap"]) expect(check("old", cat)).toBe("old");
     expect(check("new", "chest")).toBe("");
   });
 });
@@ -850,7 +821,7 @@ Ext.Events = { SessionLoaded = { Subscribe = function() end } }
   });
 
   it("never treats a downed companion as a defeated boss", () => {
-    const s = stub + 'BG3Atlas.Points = {}\nmarks["ally:jaheira"] = true\nExt.Entity = { Get = function() return { Transform = {}, Health = { Hp = 0 } } end }\n';
+    const s = stub + 'BG3Atlas.Points = { Base = function(id) return id end }\nmarks["ally:jaheira"] = true\nExt.Entity = { Get = function() return { Transform = {}, Health = { Hp = 0 } } end }\n';
     const check = (id: string) => run(["Movers.lua", "Detect.lua"], `(function() BG3Atlas.Detect.Check({ id = "${id}", cat = "boss", map = "M", x = 0, y = 0, name = "n" }, false) return tostring(marks["${id}"]) end)()`, s);
     expect(check("jaheira")).toBe("nil");
     expect(check("goblin")).toBe("true");

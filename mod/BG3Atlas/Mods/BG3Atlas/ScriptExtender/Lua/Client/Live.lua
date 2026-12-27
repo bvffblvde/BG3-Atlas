@@ -26,6 +26,7 @@ function Live.Scan()
 end
 
 function Live.Entity(id)
+    id = Points.Base(id)
     return Ext.Entity.Get(id) or (liveIds[id] and Ext.Entity.Get(liveIds[id])) or nil
 end
 

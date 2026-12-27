@@ -40,5 +40,8 @@ function Label.Build(pt, found, text, lang)
         local header = carriers[pt.cat] and text.lootCarried or text.lootInside
         label = label .. "\n" .. header .. ": " .. table.concat(inside, ", ")
     end
+    if pt.holder then
+        label = label .. "\n" .. text.heldBy .. ": " .. pt.holder
+    end
     return label
 end

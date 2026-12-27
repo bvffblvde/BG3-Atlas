@@ -5,8 +5,8 @@ BG3Atlas.ClientEvents = ClientEvents
 
 ClientEvents.Channel = "BG3Atlas_Events"
 ClientEvents.Marks = {
-    open = { chest = true, container = true, remains = true, fallen = true, hidden_stash = true, locked_door = true },
-    use = { lever = true, hidden_stash = true },
+    open = { chest = true, container = true, remains = true, fallen = true, hidden_stash = true, locked_door = true, trap = true },
+    use = { lever = true, hidden_stash = true, trap = true },
     disarm = { trap = true },
     gone = { trap = true, hidden_stash = true, chest = true, container = true, remains = true },
     talk = { trader = true, quest_npc = true, animal = true },
@@ -20,6 +20,11 @@ function ClientEvents.Handle(payload)
     local allowed = kind and ClientEvents.Marks[kind]
     if not allowed then
         return false
+    end
+    local map = BG3Atlas.Layer.PlayerMap()
+    local away = map and BG3Atlas.Points.Away(id, map)
+    if away and BG3Atlas.Points.CategoryOf(away) then
+        id = away
     end
     local cat = BG3Atlas.Points.CategoryOf(id)
     if not cat or not allowed[cat] then

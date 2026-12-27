@@ -18,6 +18,7 @@ BG3Atlas.Locale.Add("ru", {
     rarity4 = "легендарный",
     lootInside = "Внутри",
     lootCarried = "Носит",
+    heldBy = "Где",
     lootMaybe = "может быть",
     fogOn = "Иконки: где исследовано",
     fogOff = "Иконки: везде",

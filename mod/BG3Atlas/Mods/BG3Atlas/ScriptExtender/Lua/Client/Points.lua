@@ -66,6 +66,33 @@ function Points.Has(id)
     return ids[id] ~= nil
 end
 
+function Points.Base(id)
+    return id:match("^[^@]+")
+end
+
+function Points.Away(id, map)
+    return Points.Base(id) .. "@" .. map
+end
+
+function Points.DropDynamic()
+    for cat, list in pairs(byCategory) do
+        for i = #list, 1, -1 do
+            local pt = list[i]
+            if pt.dynamic then
+                table.remove(list, i)
+                ids[pt.id] = nil
+                byId[pt.id] = nil
+                counts[pt.map][cat] = counts[pt.map][cat] - 1
+                total = total - 1
+            end
+        end
+    end
+end
+
+function Points.Get(id)
+    return byId[id]
+end
+
 function Points.CategoryOf(id)
     return ids[id]
 end

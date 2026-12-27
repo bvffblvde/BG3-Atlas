@@ -9,6 +9,8 @@ Detect.BatchSize = 150
 Detect.PeriodMs = 250
 Detect.NearRadius = 40
 Detect.StatsMs = 60000
+Detect.StepRadius = 1.5
+Detect.StepHeight = 2
 
 local itemCategories = {
     weapon_unique = true,
@@ -35,6 +37,7 @@ local openable = {
     remains = true,
     hidden_stash = true,
     locked_door = true,
+    trap = true,
 }
 
 local placed = {
@@ -47,6 +50,7 @@ local placed = {
 }
 
 local noted = 4 | 8
+local stepped = 16
 
 local queue = nil
 local queueMap = nil
@@ -114,6 +118,28 @@ local function containerCount(entity)
     return n
 end
 
+function Detect.Stepped(plate, feet)
+    for _, p in ipairs(feet) do
+        local dx, dy, dz = p[1] - plate[1], p[2] - plate[2], p[3] - plate[3]
+        if math.abs(dy) <= Detect.StepHeight and dx * dx + dz * dz <= Detect.StepRadius * Detect.StepRadius then
+            return true
+        end
+    end
+    return false
+end
+
+local feet = {}
+
+local function readFeet()
+    feet = {}
+    for _, e in ipairs(Ext.Entity.GetAllEntitiesWithComponent("PartyMember")) do
+        local pos = P.Get(e, "ClientCharacter") and P.Pos(e)
+        if pos then
+            feet[#feet + 1] = { pos[1], pos[2], pos[3] }
+        end
+    end
+end
+
 local function mark(entry, reason)
     Found.SetFound(entry.id, true)
     stats.marked = stats.marked + 1
@@ -146,11 +172,23 @@ local function check(entry, near)
         mark(entry, "opened before")
         return
     end
+    if near and entity and ((entry.flags or 0) & stepped) ~= 0 then
+        local plate = P.Pos(entity)
+        if plate and Detect.Stepped(plate, feet) then
+            mark(entry, "stepped on")
+            return
+        end
+    end
+    local carried = entity and (itemCategories[entry.cat] or containerCategories[entry.cat]) and P.Get(entity, "InventoryMember")
+    if carried then
+        if BG3Atlas.Owner.IsOurs(entity) then
+            mark(entry, "in inventory")
+        end
+        return
+    end
     if itemCategories[entry.cat] then
         if entity then
-            if P.Get(entity, "InventoryMember") then
-                mark(entry, "in inventory")
-            elseif P.Get(entity, "Transform") == nil then
+            if P.Get(entity, "Transform") == nil then
                 if Points.SetOffstage(entry.id) then
                     offstageChanged = true
                     P.Log("off stage, hidden: " .. P.Str(entry.name) .. " " .. P.Str(entry.id))
@@ -226,6 +264,7 @@ local function step()
         if pos then
             local lx, ly = Points.ToLocal(map, pos[1], pos[3])
             if lx then
+                readFeet()
                 for _, entry in ipairs(Detect.Near(queue, lx, ly, Detect.NearRadius)) do
                     check(entry, true)
                 end

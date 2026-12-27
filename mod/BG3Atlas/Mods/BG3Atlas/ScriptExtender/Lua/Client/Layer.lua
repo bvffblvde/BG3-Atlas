@@ -131,6 +131,10 @@ local function countForKey(key)
     return viewCounts[key] or 0
 end
 
+function Layer.ViewsChanged()
+    viewCounts = nil
+end
+
 local revealed = nil
 local revealedSig = nil
 local lastRegionScan = -100000

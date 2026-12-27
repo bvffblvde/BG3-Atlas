@@ -1,5 +1,6 @@
 Ext.Require("Shared/Probe.lua")
 Ext.Require("Shared/Found.lua")
-Ext.Require("Shared/Moved.lua")
+Ext.Require("Shared/Owner.lua")
 Ext.Require("Server/Probe.lua")
 Ext.Require("Server/Events.lua")
+Ext.Require("Server/Holders.lua")

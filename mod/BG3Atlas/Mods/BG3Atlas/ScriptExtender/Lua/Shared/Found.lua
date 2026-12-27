@@ -147,6 +147,35 @@ function Found.Toggle(id)
     return on
 end
 
+function Found.Forget(ids)
+    local set = load()
+    for _, id in ipairs(ids) do
+        set[id] = nil
+        autos[id] = nil
+    end
+    version = version + 1
+end
+
+function Found.Repair(map, wrong)
+    local v = vars()
+    local stored = v and v[Found.Var]
+    local key = "repaired:" .. map
+    if type(stored) ~= "table" or stored[key] then
+        return {}
+    end
+    local copy, out = {}, {}
+    for id, on in pairs(stored) do
+        if on == true and wrong(id) then
+            out[#out + 1] = id
+        else
+            copy[id] = on
+        end
+    end
+    copy[key] = true
+    v[Found.Var] = copy
+    return out
+end
+
 function Found.Version()
     return version
 end
