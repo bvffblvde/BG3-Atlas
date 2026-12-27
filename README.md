@@ -197,20 +197,26 @@ TypeScript · Node · tsx · Vitest · fast-xml-parser · LSLib (Divine) · Lua 
 
 ## 🗺️ Roadmap
 
-- [x] Recon: map UI, level data, world to map transform
-- [x] Prototype points on the journal map
-- [x] Data extractor with category rules and tests
-- [x] All points, icons and filters on the map and minimap
-- [x] Found tracking, manual marking, tooltips, search
-- [x] Sub maps and all three acts
-- [x] Gamepad and split screen
-- [x] **v1.0**: [released on Nexus Mods](https://www.nexusmods.com/baldursgate3/mods/26685)
-- [x] "Explored only": icons stay under the fog of war until you explore the area
-- [x] Better Maps All-In-One and Maps Unleashed compatibility, built in map styles (no grid, clear fog)
-- [x] **v1.3**: new look, fight areas, bodies of the fallen, live positions, checks in all three acts
-- [ ] Lower City basement points drawn on the surface map
-- [ ] Points around the teahouse after the story changes it
+**Released**
+
+- [x] **1.0**: points of all three acts on the journal map and minimap, filters, search, found tracking, sub maps, gamepad and split screen
+- [x] **1.1**: fog of war support, map styles, Brazilian Portuguese, Better Maps and Maps Unleashed compatibility, a separate view for each split screen player
+- [x] **1.2**: notable items, panel sizes, hidden map legend, found marks stored in the save
+- [x] **1.3**: new look in the style of the game, fight areas, bodies of the fallen, live positions, far more automatic marks, checks in all three acts
+
+**Planned**
+
+- [ ] Lower City vaults and basements off the surface map
+- [ ] Correct points around Auntie Ethel's teahouse after the story changes it
+- [ ] No icons for traps that are only broken scenery
+- [ ] Traders no longer covered by barrel icons
 - [ ] Brazilian Portuguese point names
+
+**Ideas**
+
+- [ ] Story rewards that have no place on the map
+- [ ] Icons that also work with Clear Map and similar map replacements
+- [ ] Points added by other mods
 
 Have an idea or found a misplaced icon? [Open an issue](https://github.com/bvffblvde/BG3-Atlas/issues).
 
