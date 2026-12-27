@@ -5,9 +5,9 @@ import { decodeBc7Dds, type Picture } from "./bc7.ts";
 import { ensureUnpacked, type ThemeSource } from "./themes.ts";
 
 export type Bitmap = { size: number; data: Uint8Array };
-export type IconTexture = { name: string; size: number; mips: number; dds: Buffer };
+export type IconTexture = { name: string; size: number; dds: Buffer };
 
-export const iconSize = 128;
+export const iconSize = 64;
 
 type Rgb = [number, number, number];
 
@@ -105,21 +105,6 @@ export function iconImage(id: CategoryId, size: number, picture: Picture): Bitma
   return image;
 }
 
-export function mipChain(image: Bitmap): Bitmap[] {
-  const out = [image];
-  while (out[out.length - 1].size > 1) {
-    const src = out[out.length - 1];
-    const size = src.size / 2;
-    const data = new Uint8Array(size * size * 4);
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) for (let c = 0; c < 4; c++) {
-      const v = (dx: number, dy: number) => src.data[((y * 2 + dy) * src.size + x * 2 + dx) * 4 + c];
-      data[(y * size + x) * 4 + c] = Math.round((v(0, 0) + v(1, 0) + v(0, 1) + v(1, 1)) / 4);
-    }
-    out.push({ size, data });
-  }
-  return out;
-}
-
 const to565 = (c: number[]) => (Math.round((c[0] * 31) / 255) << 11) | (Math.round((c[1] * 63) / 255) << 5) | Math.round((c[2] * 31) / 255);
 const from565 = (v: number) => [((v >> 11) * 255) / 31, (((v >> 5) & 63) * 255) / 63, ((v & 31) * 255) / 31];
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
@@ -214,28 +199,25 @@ export function decodeDxt5(buf: Buffer, size: number): Uint8Array {
   return data;
 }
 
-export function ddsFile(mips: Bitmap[]): Buffer {
+export function ddsFile(image: Bitmap): Buffer {
   const head = Buffer.alloc(128);
-  const levels = mips.map(encodeDxt5);
+  const blocks = encodeDxt5(image);
   head.write("DDS ", 0, "latin1");
   head.writeUInt32LE(124, 4);
   head.writeUInt32LE(0xa1007, 8);
-  head.writeUInt32LE(mips[0].size, 12);
-  head.writeUInt32LE(mips[0].size, 16);
-  head.writeUInt32LE(levels[0].length, 20);
-  head.writeUInt32LE(mips.length, 28);
+  head.writeUInt32LE(image.size, 12);
+  head.writeUInt32LE(image.size, 16);
+  head.writeUInt32LE(blocks.length, 20);
+  head.writeUInt32LE(1, 28);
   head.writeUInt32LE(32, 76);
   head.writeUInt32LE(4, 80);
   head.write("DXT5", 84, "latin1");
-  head.writeUInt32LE(0x401008, 108);
-  return Buffer.concat([head, ...levels]);
+  head.writeUInt32LE(0x1000, 108);
+  return Buffer.concat([head, blocks]);
 }
 
 export function iconTextures(load: (id: CategoryId) => Picture = loadArt): IconTexture[] {
-  const make = (name: string, image: Bitmap): IconTexture => {
-    const mips = mipChain(image);
-    return { name, size: image.size, mips: mips.length, dds: ddsFile(mips) };
-  };
+  const make = (name: string, image: Bitmap): IconTexture => ({ name, size: image.size, dds: ddsFile(image) });
   return [...categoryRules.map((r) => make(r.id, iconImage(r.id, iconSize, load(r.id)))), make("loot_dot", dotImage(32))];
 }
 
@@ -249,7 +231,7 @@ export function metadataLsx(textures: IconTexture[]): string {
               <children>
                 <node id="entries">
                   <attribute id="h" type="int16" value="${t.size}" />
-                  <attribute id="mipcount" type="int8" value="${t.mips}" />
+                  <attribute id="mipcount" type="int8" value="1" />
                   <attribute id="w" type="int16" value="${t.size}" />
                 </node>
               </children>

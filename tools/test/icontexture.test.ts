@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { categoryArt } from "../../mod/xaml/icons.ts";
 import { categoryRules } from "../categories.ts";
 import type { Picture } from "../lib/bc7.ts";
-import { artSource, checkRegistry, ddsFile, decodeDxt5, encodeDxt5, iconImage, iconSize, iconTextures, loadArt, medallion, metadataLsx, mipChain, placePicture } from "../lib/icontexture.ts";
+import { artSource, checkRegistry, ddsFile, decodeDxt5, encodeDxt5, iconImage, iconSize, iconTextures, loadArt, medallion, metadataLsx, placePicture } from "../lib/icontexture.ts";
 import { unpackedPath } from "../lib/themes.ts";
 
 const at = (img: { size: number; data: Uint8Array }, x: number, y: number) => {
@@ -61,23 +61,23 @@ describe("dds", () => {
     expect(sum / back.length).toBeLessThan(5);
   });
 
-  it("writes a DXT5 header with a full mip chain", () => {
-    const mips = mipChain(medallion("chest", 64));
-    expect(mips.map((m) => m.size)).toEqual([64, 32, 16, 8, 4, 2, 1]);
-    const file = ddsFile(mips);
+  it("writes a DXT5 file without mips, the game did not find our textures with them", () => {
+    const file = ddsFile(medallion("chest", 64));
     expect(file.toString("latin1", 0, 4)).toBe("DDS ");
     expect(file.toString("latin1", 84, 88)).toBe("DXT5");
-    expect(file.readUInt32LE(28)).toBe(7);
-    expect(file.length).toBe(128 + 4096 + 1024 + 256 + 64 + 16 + 16 + 16);
+    expect(file.readUInt32LE(28)).toBe(1);
+    expect(file.readUInt32LE(108)).toBe(0x1000);
+    expect(file.length).toBe(128 + 4096);
   });
 
   it("registers every category and the loot dot", () => {
     const textures = iconTextures(() => red);
     expect(textures.length).toBe(categoryRules.length + 1);
+    expect(textures[0].size).toBe(64);
     const lsx = metadataLsx(textures);
     for (const r of categoryRules) expect(lsx).toContain(`value="Assets/BG3Atlas/${r.id}.png"`);
     expect(lsx).toContain('value="Assets/BG3Atlas/loot_dot.png"');
-    expect(lsx).toContain(`id="mipcount" type="int8" value="${textures[0].mips}"`);
+    expect(lsx).toContain(`id="mipcount" type="int8" value="1"`);
   }, 20000);
 });
 
