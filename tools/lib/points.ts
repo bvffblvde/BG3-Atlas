@@ -106,11 +106,17 @@ export function readableName(name: string, category: CategoryId, lang: "en" | "r
   return plain && technicalRe.test(name) ? plain[lang === "en" ? 0 : 1] : name;
 }
 
+export function isLeftover(name: string): boolean {
+  return name.includes("%%%") || /^(Object|Объект)$/.test(name);
+}
+
 export function buildPoint(obj: RawObject, ctx: ExtractContext): PointResult {
   const input = categoryInput(obj, ctx);
   const interesting = isInteresting(input);
   const category = categorize(input);
   if (!category) return { point: null, interesting };
+  const name = readableName(displayName(obj, input, ctx, "en", category), category, "en");
+  if (isLeftover(name)) return { point: null, interesting: false };
   const where = assignSubmap(obj.pos, ctx.submaps);
   const desc = input.attrs.Description;
   return {
@@ -124,7 +130,7 @@ export function buildPoint(obj: RawObject, ctx: ExtractContext): PointResult {
       floor: where.floor,
       pos: { x: round(obj.pos[0]), y: round(obj.pos[1]), z: round(obj.pos[2]) },
       template: obj.template,
-      name: readableName(displayName(obj, input, ctx, "en", category), category, "en"),
+      name,
       nameRu: readableName(displayName(obj, input, ctx, "ru", category), category, "ru"),
       description: ctx.loca.text(desc, "en") ?? "",
       descriptionRu: ctx.loca.text(desc, "ru") ?? "",

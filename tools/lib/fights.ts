@@ -33,6 +33,10 @@ export const minRadius = 10;
 export const radiusPadding = 6;
 export const labelNames = 5;
 
+export function isBystander(faction: string | undefined): boolean {
+  return /Captured/i.test(faction ?? "");
+}
+
 function cluster(members: FightMember[]): FightMember[][] {
   const left = [...members];
   const out: FightMember[][] = [];

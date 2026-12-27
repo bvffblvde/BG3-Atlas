@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RawObject } from "../lib/level.ts";
 import { Loca } from "../lib/loca.ts";
 import { parseLsx } from "../lib/lsx.ts";
-import { buildPoint, buildReport, dedupePoints, surfaceWaypoints, type ExtractContext, type Point, readableName } from "../lib/points.ts";
+import { buildPoint, buildReport, isLeftover, dedupePoints, surfaceWaypoints, type ExtractContext, type Point, readableName } from "../lib/points.ts";
 import { StatsIndex } from "../lib/stats.ts";
 import { TemplateIndex } from "../lib/templates.ts";
 import { WaypointIndex } from "../lib/waypoints.ts";
@@ -63,6 +63,18 @@ const ctx: ExtractContext = {
 function raw(over: Partial<RawObject>): RawObject {
   return { id: "id", kind: "item", level: "WLD_Main_A", name: "", template: "", pos: [1.234, 2.345, 3.456], attrs: {}, tags: [], contents: [], inventory: [], tradeTables: [], ...over };
 }
+
+describe("isLeftover", () => {
+  it("drops notes of the developers and helpers without a real name", () => {
+    for (const n of ["%%% DEMO 4", "Object", "Объект"]) expect(isLeftover(n)).toBe(true);
+    for (const n of ["Object of Desire", "Chest", "Trap"]) expect(isLeftover(n)).toBe(false);
+  });
+
+  it("leaves no point behind", () => {
+    const named = { ...ctx, loca: new Loca(new Map([["h-chest", "%%% DEMO 1"]]), new Map()) };
+    expect(buildPoint(raw({ id: "c", template: "t-chest" }), named)).toEqual({ point: null, interesting: false });
+  });
+});
 
 describe("buildPoint", () => {
   it("builds a categorized point with flags, names and submap", () => {

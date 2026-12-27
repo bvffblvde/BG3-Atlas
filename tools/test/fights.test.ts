@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { buildFights, type FightMember } from "../lib/fights.ts";
+import { buildFights, isBystander, type FightMember } from "../lib/fights.ts";
 
 function m(over: Partial<FightMember>): FightMember {
   return { id: "x", group: "g1", pos: [0, 0, 0], name: "Goblin", nameRu: "Гоблин", boss: false, level: 0, ambush: false, hostile: true, ...over };
 }
+
+describe("isBystander", () => {
+  it("leaves out captives that never fight", () => {
+    expect(isBystander("ACT0_TUT_CapturedCivilians")).toBe(true);
+    expect(isBystander("Goblin_Raider")).toBe(false);
+    expect(isBystander(undefined)).toBe(false);
+  });
+});
 
 describe("buildFights", () => {
   it("makes one area per group with a centre, a padded radius and a counted label", () => {

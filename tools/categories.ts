@@ -165,7 +165,7 @@ export const categoryRules: { id: CategoryId; test: (i: CategoryInput) => boolea
   { id: "weapon_unique", test: (i) => isRareGear(i, "Weapon") },
   { id: "accessory", test: (i) => i.stat?.type === "Armor" && accessorySlots.has(i.stat.data.Slot ?? "") },
   { id: "armor_unique", test: (i) => isRareGear(i, "Armor") },
-  { id: "ingredient", test: (i) => !isCharacter(i) && (objectCategory(i).includes("Ingredient") || anyName(i, /ALCH_Ingredient|CONS_Mushrooms|CONS_Herbs|(^|_)CRA_/)) },
+  { id: "ingredient", test: (i) => !isCharacter(i) && (objectCategory(i).includes("Ingredient") || anyName(i, /ALCH_Ingredient|CONS_Mushrooms|CONS_Herbs/)) },
   { id: "valuable", test: (i) => !isCharacter(i) && (/^(Gold|PreciousGem)/.test(objectCategory(i)) || anyName(i, /LOOT_Gold|Gold_Stash|LOOT_GEN_Gem|(^|_)GEM_/)) },
   { id: "notable", test: (i) => isNotable(i) },
   { id: "chest", test: (i) => !isCharacter(i) && isContainer(i) && hasLoot(i) && (templateName(i, chestRe) || isLocked(i)) },

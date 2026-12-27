@@ -14,7 +14,7 @@ import { TemplateIndex } from "./lib/templates.ts";
 import { parseTreasure, TreasureIndex } from "./lib/treasure.ts";
 import { EquipmentIndex, parseEquipment } from "./lib/equipment.ts";
 import { FactionIndex, readFactions, readRelations } from "./lib/factions.ts";
-import { buildFights, type Fight, type FightMember } from "./lib/fights.ts";
+import { buildFights, isBystander, type Fight, type FightMember } from "./lib/fights.ts";
 import { categoryInput, displayName } from "./lib/points.ts";
 import type { LootSources } from "./lib/loot.ts";
 import { loadWaypoints } from "./lib/waypoints.ts";
@@ -99,6 +99,10 @@ for (const group of mapGroups) {
     const group = obj.kind === "character" ? obj.attrs.CombatGroupID : undefined;
     if (group) {
       const input = categoryInput(obj, ctx);
+      if (isBystander(factions.name(input.attrs.Faction ?? ""))) {
+        entries.push(entry);
+        continue;
+      }
       const level = Number(obj.attrs.LevelOverride);
       members.push({
         id: obj.id,

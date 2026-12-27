@@ -10,6 +10,13 @@ function stat(type: string, data: Record<string, string> = {}, name = "STAT"): S
   return { name, type, data };
 }
 
+describe("crash site objects", () => {
+  it("does not take the CRA prefix of the crash site for crafting", () => {
+    expect(categorize(input({ name: "S_CRA_TentacleSound", templateNames: ["Helper_Object"] }))).toBeNull();
+    expect(categorize(input({ name: "S_CRA_LooseRock", templateNames: ["DEC_Rock_A"] }))).toBeNull();
+  });
+});
+
 describe("notes and scrolls", () => {
   it("skips blank generic parchment without its own name", () => {
     expect(categorize(input({ templateNames: ["BOOK_GEN_Scroll_Parchment_B_Long_D", "BASE_BOOK_Scroll_Letter", "BASE_BOOK"] }))).toBeNull();
@@ -59,6 +66,7 @@ describe("categorize", () => {
     ["amulet", input({ stat: stat("Armor", { Rarity: "Legendary", Slot: "Amulet" }) }), "accessory"],
     ["ingredient", input({ stat: stat("Object", { ObjectCategory: "Ingredient" }) }), "ingredient"],
     ["ingredient by name", input({ templateNames: ["ALCH_Ingredient_Bloodstone"] }), "ingredient"],
+    ["chest at the crash site", input({ name: "S_CRA_MindflayerChest", templateNames: ["CONT_MF_Chest_A"], inventory: ["X"] }), "chest"],
     ["gold", input({ stat: stat("Object", { ObjectCategory: "Gold" }) }), "valuable"],
     ["gem", input({ stat: stat("Object", { ObjectCategory: "PreciousGem_3" }) }), "valuable"],
     ["gold stash", input({ name: "Gold_Stash_Poor" }), "valuable"],
