@@ -11,7 +11,7 @@ export interface MapOrigin {
   z: number;
 }
 
-const flagBits: Record<string, number> = { locked: 1, trapped: 2, hidden: 4, story: 8 };
+const flagBits: Record<string, number> = { locked: 1, trapped: 2, hidden: 4, story: 8, step: 16 };
 
 export function readMapOrigin(lsxRoot: string, level: string): MapOrigin {
   for (const m of [...levelModules].reverse()) {

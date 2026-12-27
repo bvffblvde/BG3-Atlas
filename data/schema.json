@@ -117,7 +117,8 @@
             "locked",
             "trapped",
             "hidden",
-            "story"
+            "story",
+            "step"
           ]
         },
         "uniqueItems": true

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RawObject } from "../lib/level.ts";
 import { Loca } from "../lib/loca.ts";
 import { parseLsx } from "../lib/lsx.ts";
-import { buildPoint, buildReport, dedupePoints, surfaceWaypoints, type ExtractContext, type Point } from "../lib/points.ts";
+import { buildPoint, buildReport, dedupePoints, surfaceWaypoints, type ExtractContext, type Point, readableName } from "../lib/points.ts";
 import { StatsIndex } from "../lib/stats.ts";
 import { TemplateIndex } from "../lib/templates.ts";
 import { WaypointIndex } from "../lib/waypoints.ts";
@@ -91,10 +91,10 @@ describe("buildPoint", () => {
     expect(buildPoint(raw({ id: "v", template: "t-vase", name: "DEC_GEN_Vase_A_001" }), ctx)).toEqual({ point: null, interesting: false });
   });
 
-  it("falls back to the template name when localization is missing", () => {
+  it("gives a plain name when localization is missing", () => {
     const { point } = buildPoint(raw({ id: "l", template: "t-nameless", name: "PUZ_GEN_Lever_A_003", pos: [100, 0, 100] }), ctx);
-    expect(point?.name).toBe("PUZ_GEN_Lever_A");
-    expect(point?.nameRu).toBe("PUZ_GEN_Lever_A");
+    expect(point?.name).toBe("Mechanism");
+    expect(point?.nameRu).toBe("Механизм");
     expect(point?.submap).toBe(null);
   });
 });
@@ -172,5 +172,15 @@ describe("dedupePoints", () => {
   it("keeps points with different names at the same spot", () => {
     const b = { ...pt("b", "book", 1, 2, 3), name: "Other" };
     expect(dedupePoints([pt("a", "book", 1, 2, 3), b])).toHaveLength(2);
+  });
+});
+
+describe("readableName", () => {
+  it("replaces technical names with a plain word and leaves real names alone", () => {
+    expect(readableName("PUZ_InvisibleBlocker_3x1_0n2H_A_Trap_A", "trap", "en")).toBe("Trap");
+    expect(readableName("Объект", "trap", "ru")).toBe("Ловушка");
+    expect(readableName("Object", "lever", "en")).toBe("Mechanism");
+    expect(readableName("Object", "ingredient", "en")).toBe("Object");
+    expect(readableName("Gas Pit", "trap", "en")).toBe("Gas Pit");
   });
 });

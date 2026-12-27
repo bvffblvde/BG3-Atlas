@@ -93,6 +93,24 @@ describe("categorize", () => {
     expect(categorize(input({ name: "S_DEN_SmokepowderTrap_002" }))).toBe(null);
   });
 
+  it("does not call disarm kits, keys and notes traps because of their names", () => {
+    expect(categorize(input({ templateNames: ["TOOL_GEN_Trap_Disarm_Toolkit_A"] }))).toBe(null);
+    expect(categorize(input({ name: "S_SCL_TrapRoom_Key", attrs: { IsKey: "True" } }))).toBe("key");
+    expect(categorize(input({ name: "S_LOW_TrapNote", attrs: { BookId: "LOW_Note" } }))).toBe("book");
+  });
+
+  it("puts a treasure map into books, not into stashes", () => {
+    expect(categorize(input({ name: "S_LOW_DocksStinkingSecret_Map", templateNames: ["BOOK_LOW_Docks_StinkingSecret_Map", "BASE_BOOK"] }))).toBe("book");
+  });
+
+  it("does not call a key locked", () => {
+    expect(flags(input({ attrs: { IsKey: "True", Key: "LOW_Vault" } }))).toEqual([]);
+  });
+
+  it("flags plates that work when somebody steps on them", () => {
+    expect(flags(input({ templateNames: ["PUZ_GEN_Pressure_Plate_Marble_Large_B"] }))).toEqual(["step"]);
+  });
+
   it("leaves decorations uncategorized", () => {
     expect(categorize(input({ name: "DEC_GEN_Pigeon_Cage_Small_A", templateNames: ["DEC_GEN_Pigeon_Cage_Small_A"] }))).toBe(null);
   });

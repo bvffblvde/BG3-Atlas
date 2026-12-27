@@ -24,7 +24,7 @@ export type CategoryId =
   | "boss"
   | "animal";
 
-export type Flag = "locked" | "trapped" | "hidden" | "story";
+export type Flag = "locked" | "trapped" | "hidden" | "story" | "step";
 
 export interface CategoryInput {
   kind: "item" | "character";
@@ -79,6 +79,8 @@ const hiddenBoxRe = /Hidden|(?<!Gold_)Stash/;
 const hiddenSwitchRe = /Hidden|Secret/;
 const mechanismRe = /(^|_)(PUZ|DOOR)_|Door|Lever|Button|Switch|Wall|Hatch|Entrance_/;
 const trapRe = /Trap/i;
+const disarmRe = /Disar?m|Toolkit/i;
+const plateRe = /Pressure_?Plate/i;
 const smokepowderRe = /SmokepowderTrap/i;
 const keyRe = /(^|_)Key(_|$)|Key$/;
 const hazardRe = /Mushroom_(Bibberbang|Exploding|ToxicWall)/;
@@ -106,6 +108,7 @@ function isHazard(i: CategoryInput): boolean {
 }
 
 function isLocked(i: CategoryInput): boolean {
+  if (isTrue(i.attrs.IsKey)) return false;
   return set(i.attrs.LockDifficultyClassID) || set(i.attrs.LockDC) || set(i.attrs.Key);
 }
 
@@ -113,7 +116,13 @@ function isTrapped(i: CategoryInput): boolean {
   return set(i.attrs.DisarmDifficultyClassID) || isTrue(i.attrs.IsTrap);
 }
 
+function isTrapByName(i: CategoryInput): boolean {
+  if (isTrue(i.attrs.IsKey) || isSpellScroll(i) || isNote(i)) return false;
+  return anyName(i, trapRe) && !anyName(i, smokepowderRe) && !anyName(i, disarmRe);
+}
+
 function isHidden(i: CategoryInput): boolean {
+  if (i.templateNames.some((n) => /^BOOK_/.test(n)) && isNote(i)) return false;
   if (isTrue(i.attrs.SecretDoor) || anyName(i, buriedRe)) return true;
   if (isContainer(i)) return anyName(i, hiddenBoxRe);
   return anyName(i, hiddenSwitchRe) && anyName(i, mechanismRe) && !isTrue(i.attrs.IsKey);
@@ -146,7 +155,7 @@ export const categoryRules: { id: CategoryId; test: (i: CategoryInput) => boolea
   { id: "animal", test: (i) => isCharacter(i) && set(i.attrs.DefaultDialog) && (i.tags.includes("ANIMAL") || i.templateNames.some((n) => beastRe.test(n))) },
   { id: "quest_npc", test: (i) => isCharacter(i) && set(i.attrs.DefaultDialog) },
   { id: "waypoint", test: (i) => !isCharacter(i) && i.waypoint === true },
-  { id: "trap", test: (i) => !isCharacter(i) && (isTrue(i.attrs.IsTrap) || isHazard(i) || (anyName(i, trapRe) && !anyName(i, smokepowderRe))) },
+  { id: "trap", test: (i) => !isCharacter(i) && (isTrue(i.attrs.IsTrap) || isHazard(i) || isTrapByName(i)) },
   { id: "hidden_stash", test: (i) => !isCharacter(i) && isHidden(i) },
   { id: "locked_door", test: (i) => !isCharacter(i) && anyName(i, /(^|_)DOOR_/) && isLocked(i) },
   { id: "lever", test: (i) => !isCharacter(i) && anyName(i, /(^|_)PUZ_/) && anyName(i, /Lever|Button|Switch|Pressure/i) },
@@ -177,6 +186,7 @@ export function flags(input: CategoryInput): Flag[] {
   if (isLocked(input)) out.push("locked");
   if (isTrapped(input)) out.push("trapped");
   if (isHidden(input)) out.push("hidden");
+  if (anyName(input, plateRe)) out.push("step");
   if (/^S_ORI_/.test(input.name)) out.push("story");
   return out;
 }
