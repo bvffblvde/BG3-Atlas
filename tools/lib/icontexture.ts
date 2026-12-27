@@ -239,6 +239,10 @@ export function iconTextures(load: (id: CategoryId) => Picture = loadArt): IconT
   return [...categoryRules.map((r) => make(r.id, iconImage(r.id, iconSize, load(r.id)))), make("loot_dot", dotImage(32))];
 }
 
+export function checkRegistry(lsf: Buffer): void {
+  if (lsf.toString("latin1", 0, 4) !== "LSOF" || lsf.readUInt32LE(60) !== 1) throw new Error("image registry has the wrong node layout, the game would not find the icons");
+}
+
 export function metadataLsx(textures: IconTexture[]): string {
   const objects = textures.map((t) => `            <node id="Object">
               <attribute id="MapKey" type="FixedString" value="Assets/BG3Atlas/${t.name}.png" />
@@ -252,7 +256,7 @@ export function metadataLsx(textures: IconTexture[]): string {
             </node>`);
   return `<?xml version="1.0" encoding="utf-8"?>
 <save>
-  <version major="4" minor="0" revision="9" build="319" />
+  <version major="4" minor="8" revision="0" build="10" lslib_meta="v1,bswap_guids,lsf_keys_adjacency" />
   <region id="config">
     <node id="config">
       <children>

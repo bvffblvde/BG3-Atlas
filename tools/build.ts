@@ -10,7 +10,7 @@ import { readLsxFile } from "./lib/lsx.ts";
 import { loadSubmaps } from "./lib/submaps.ts";
 import { TemplateIndex } from "./lib/templates.ts";
 import { panelStateMachine, panelWidget } from "./lib/panelxaml.ts";
-import { iconTextures, metadataLsx } from "./lib/icontexture.ts";
+import { checkRegistry, iconTextures, metadataLsx } from "./lib/icontexture.ts";
 import { ensureUnpacked, patchTheme, worldMapThemes } from "./lib/themes.ts";
 
 const source = path.join(repoRoot, "mod", "BG3Atlas");
@@ -62,6 +62,7 @@ for (const t of textures) writeFileSync(path.join(gui, "Assets", "BG3Atlas", `${
 const metadata = path.join(repoRoot, "work", "build", "metadata.lsx");
 writeFileSync(metadata, metadataLsx(textures));
 divine(["-a", "convert-resource", "-s", metadata, "-d", path.join(gui, "metadata.lsf"), "-i", "lsx", "-o", "lsf"]);
+checkRegistry(readFileSync(path.join(gui, "metadata.lsf")));
 console.log(`generated ${textures.length} icon textures`);
 
 mkdirSync(outDir, { recursive: true });

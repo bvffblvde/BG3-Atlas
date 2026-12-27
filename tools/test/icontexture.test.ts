@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { categoryArt } from "../../mod/xaml/icons.ts";
 import { categoryRules } from "../categories.ts";
 import type { Picture } from "../lib/bc7.ts";
-import { artSource, ddsFile, decodeDxt5, encodeDxt5, iconImage, iconSize, iconTextures, loadArt, medallion, metadataLsx, mipChain, placePicture } from "../lib/icontexture.ts";
+import { artSource, checkRegistry, ddsFile, decodeDxt5, encodeDxt5, iconImage, iconSize, iconTextures, loadArt, medallion, metadataLsx, mipChain, placePicture } from "../lib/icontexture.ts";
 import { unpackedPath } from "../lib/themes.ts";
 
 const at = (img: { size: number; data: Uint8Array }, x: number, y: number) => {
@@ -79,6 +79,17 @@ describe("dds", () => {
     expect(lsx).toContain('value="Assets/BG3Atlas/loot_dot.png"');
     expect(lsx).toContain(`id="mipcount" type="int8" value="${textures[0].mips}"`);
   }, 20000);
+});
+
+describe("image registry", () => {
+  it("asks for the node layout every working mod uses, the game ignores the older one", () => {
+    expect(metadataLsx([])).toContain('<version major="4" minor="8" revision="0" build="10" lslib_meta="v1,bswap_guids,lsf_keys_adjacency" />');
+    const file = Buffer.alloc(64);
+    file.write("LSOF", 0, "latin1");
+    expect(() => checkRegistry(file)).toThrow("node layout");
+    file.writeUInt32LE(1, 60);
+    expect(() => checkRegistry(file)).not.toThrow();
+  });
 });
 
 describe("game art", () => {

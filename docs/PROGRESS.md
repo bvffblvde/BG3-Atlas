@@ -328,3 +328,5 @@ To build:
 - Icon size: journal map 40 to 60, minimap 32 to 44 (4K units, 60 is about 39 px at 1440p). The panel uses the same pictures.
 - Terms read on 2026-12-27 (baldursgate3.game/modding-terms): graphical assets may be used to make mods for the game, no compensation beyond the Wizards fan content policy. Reworked icons and third party sites such as Nexus are not addressed. Check the Nexus rules before the release.
 - README images and Nexus banners still show the old vector icons, redo them for 1.3.0.
+- First run (2026-12-27): no category icons at all, the log says "Image not found" for every texture. Our `metadata.lsf` had the old LSF node layout (4.0.9, metadata format 0). All installed mods that register images use format 1 (keys and adjacency), none with entries uses format 0. The build now asks LSLib for format 1 (`lslib_meta` with `lsf_keys_adjacency`) and checks it (`checkRegistry`). That this is the cause is unverified until the next run.
+- "Image not found" shows up in the Script Extender log already at the main menu, because the panel page is loaded there.
