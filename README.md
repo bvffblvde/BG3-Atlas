@@ -7,7 +7,7 @@
 ### Every chest, stash, trap and trader. On your in-game map.
 
 An interactive map mod for Baldur's Gate 3. Open the journal map or glance at the minimap and see<br/>
-**chests · unique gear · books · keys · traps · hidden stashes · levers · waypoints · traders · bosses** with their own icons.
+**chests · unique gear · books · keys · traps · hidden stashes · levers · waypoints · traders · bosses · fights** with their own icons.
 
 **No second monitor. No browser. All data comes from the game's own files.**
 
@@ -43,9 +43,12 @@ English · [Українська](./README.uk.md)
 Map sites are great until you alt-tab for the hundredth time. BG3 Atlas puts the points **on the game's own map**, so you plan a route, check what you missed and keep playing.
 
 - 🗺️ **On the real map.** Icons on the journal map and the minimap, sized like the game's markers and pinned while you zoom and pan.
+- 🎨 **Looks like the game.** Painted icons, panel and hover cards in the style of the game's own windows.
 - 🌫️ **Respects the fog of war.** Icons stay hidden until you explore the area, one click or `LB` shows everything.
 - 🧭 **22 categories.** Turn each on or off, or show and hide all at once. Found / total counter per category.
-- ✅ **Found tracking.** Looted containers, picked up items and defeated bosses are marked automatically. Mark or unmark any point yourself.
+- ✅ **Found tracking.** Opened containers, picked up items, traps, doors, levers, people you talked to and defeated bosses are marked automatically. Mark or unmark any point yourself.
+- ⚔️ **Fight areas.** See every group of enemies, who is in it and their level. A ring goes away once the fight is over. Off by default.
+- 📜 **Follows your story.** Characters are shown where they really are, and things the story brings later do not clutter the map.
 - 🔎 **Search.** Find a point by name in English or Russian.
 - 🏰 **Sub maps.** Inside buildings, caves, the Underdark, Grymforge and the crypt you see only that place and floor.
 - 🎮 **Gamepad and split screen.** Full controller support, each player has their own map view.
@@ -64,24 +67,28 @@ Map sites are great until you alt-tab for the hundredth time. BG3 Atlas puts the
 <td width="50%"><img src="./.github/assets/gamepad-panel.jpg" alt="The Atlas panel on the gamepad map page" /></td>
 <td width="50%"><img src="./.github/assets/fights.jpg" alt="Fight areas on the map" /></td>
 </tr>
+<tr>
+<td width="50%"><img src="./.github/assets/split-screen.jpg" alt="Split screen, each player with their own map" /></td>
+<td width="50%"><img src="./.github/assets/search.jpg" alt="Search highlights matching points" /></td>
+</tr>
 </table>
 
 ## 🧩 Features
 
 **Categories**
-- Loot: `Chests` `Barrels and crates` `Remains` `Fallen` `Unique weapons` `Unique armour` `Accessories` `Scrolls` `Books and notes` `Keys` `Ingredients` `Valuables` `Notable items`
+- Loot: `Chests` `Barrels and crates` `Remains` `Fallen` `Weapons` `Armour` `Accessories` `Scrolls` `Books and notes` `Keys` `Ingredients` `Valuables` `Notable items`
 - World: `Traps` `Hidden stashes` `Levers and buttons` `Locked doors` `Waypoints`
-- Characters: `Traders` `Quest characters` `Bosses` `Talking animals`
+- Characters: `Traders` `Characters` `Bosses` `Animals`
 
-Barrels, crates and remains are off by default: there are thousands of them. Notable items are pickable story and unique objects that fit no other category, like Sussur bark, Noblestalk or the Grymforge moulds.
+Barrels, crates and remains are off by default: there are thousands of them. Weapons and armour are uncommon or better. Fallen are the bodies of characters who died in your game. Notable items are pickable story and unique objects that fit no other category, like Sussur bark, Noblestalk or the Grymforge moulds.
 
 **Map**
 - Icons on the journal map (mouse and gamepad pages) and the minimap
-- Hover tooltip with the point's name, on a gamepad the name shows in the panel
+- Hover card with the point's name, rarity, notable loot inside and who holds the item, on a gamepad the name also shows in the panel
 - The "Found" button shows found points dimmed, hides them or shows only them
 - Panel size: normal, large or larger, icon labels grow with it
 - Hide the game's map legend; the larger panel sizes hide it by themselves
-- Fight areas with the enemies in them: a ring goes away once the fight is over and stays faint until the story brings the enemies
+- Fight areas: red rings are hostile groups, grey ones fight only when provoked, faint ones wait for the story to bring the enemies
 - Points far above or below you say so in the card
 - Waypoints use their real names ("Roadside Cliffs", "Last Light Inn", "Grey Harbour Docks")
 
@@ -98,7 +105,7 @@ Barrels, crates and remains are off by default: there are thousands of them. Not
 2. Download the latest version from [Nexus Mods](https://www.nexusmods.com/baldursgate3/mods/26685) and put `BG3Atlas.pak` into `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\Mods`.
 3. Enable **BG3 Atlas** in your mod manager or the in-game mod manager and start the game.
 
-Enable or disable the mod from the main menu, not while a save is loaded.
+Enable, update or disable the mod from the main menu, not while a save is loaded. Found marks and settings stay when you update.
 
 ## 🎮 Controls
 
@@ -137,6 +144,7 @@ In the Script Extender console:
 - Automatic marking needs the object to be loaded near you. Items taken out of a container are not points of their own, the container is.
 - Found marks in online multiplayer are kept per client and may overwrite each other. Single player and split screen are fine.
 - Better Maps All-In-One by Caites: Better Map Icons works. With Better Map (scale versions) put BG3 Atlas **below** it in the load order, otherwise the Atlas panel does not show. Clear Map replaces the whole map template and hides the Atlas icons: remove it and switch the map style in the Atlas panel (or `LT`): "no grid" or "clear" (no grid and see-through fog).
+- A few points of Lower City vaults and basements are drawn on the surface map, and some points around Auntie Ethel's teahouse can be off.
 - Mazzle's Maps Unleashed works alongside BG3 Atlas.
 
 ## 🛠️ Build from source
@@ -197,10 +205,12 @@ TypeScript · Node · tsx · Vitest · fast-xml-parser · LSLib (Divine) · Lua 
 - [x] Sub maps and all three acts
 - [x] Gamepad and split screen
 - [x] **v1.0**: [released on Nexus Mods](https://www.nexusmods.com/baldursgate3/mods/26685)
-- [ ] Lower City basement points drawn on the surface map
-- [ ] In-game testing of act 2, clean profile check
 - [x] "Explored only": icons stay under the fog of war until you explore the area
 - [x] Better Maps All-In-One and Maps Unleashed compatibility, built in map styles (no grid, clear fog)
+- [x] **v1.3**: new look, fight areas, bodies of the fallen, live positions, checks in all three acts
+- [ ] Lower City basement points drawn on the surface map
+- [ ] Points around the teahouse after the story changes it
+- [ ] Brazilian Portuguese point names
 
 Have an idea or found a misplaced icon? [Open an issue](https://github.com/bvffblvde/BG3-Atlas/issues).
 
