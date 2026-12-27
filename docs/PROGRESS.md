@@ -440,3 +440,15 @@ Counted over the game files: 734 different names of weapons, armour and jeweller
 - Made by scripts from templates: 11 names (Adamantine Forge, Sussur weapons, the silver sword of Voss).
 - 75 names are used nowhere, mostly cut items (Mourning Frost is an exception, it is assembled from three parts). 18 are plain +1 or +2 gear.
 - Area box checked in Rivington: 11 barrels of the crossing lie outside of the map picture, nothing else is lost. The mountain pass level itself (`CRE_Main_A`) is still not checked.
+
+## Probe for 1.4: item window and moving the map (2026-12-27, verified in game)
+
+A throwaway build answered the open technical questions of the planned item list and collection. The code is not in git.
+
+- Item pictures work in our widgets by path: `ControllerUIIcons/items_png/<Icon>` with the icon name of the root template, frames `Shared/rarityFrame_<uncommon|rare|veryrare|legendary>_back` and `_front`. Names come from the template in the language of the game.
+- 549 cells fill in 10 to 14 ms, the game stays at 75 fps. Wheel scroll, selection by click, D-pad and pages work. Esc and B close only our window, the map stays open. B has to be caught in the raw `ControllerButtonInput` event with `PreventAction`.
+- Owned items can be read on the server from the inventories of `PartyMember` and `CampChest`: 3120 items in 9 ms, 185 of the 549 were owned on an old Act 3 save.
+- Moving the map to a point works without writing to game objects: `ls:TickBehavior` runs `ls:LSWorldMap.PanCommand` while a flag of our view model is set. `X`/`Y` of 400 moves about 12 units per second, 4000 about 110, 40000 about 900. A loop that picks the speed by the distance left (over 25: 40000, over 2.5: 4000, over 0.25: 400) arrives in 230 to 350 ms with an error under 0.25. On a gamepad the cursor lands on the icon and the name card opens.
+- Target for a point: `x = holder.w / 2 - (holder.w - image.w) / 2 - point.x / unit`, `unit = world.w / image.w`, the same for `y`. A positive distance in `x` needs the left command, in `y` the up command.
+- Setting `X` of a XAML resource from Lua is refused ("Cannot set property"), hence the fixed speeds.
+- The interface canvas is 3840x2160, so the window has to be twice as large as in the probe. Split screen needs its own number of columns. Moving the map in split screen is unverified.
