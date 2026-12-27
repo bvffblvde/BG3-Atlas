@@ -44,7 +44,7 @@ local function register()
         PointId = { Type = "String" },
         Label = { Type = "String" },
         LabelSize = { Type = "Single" },
-        LootMark = { Type = "Single" },
+        Icon = { Type = "String" },
     })
     Ext.UI.RegisterType("BG3A_Area", {
         PosX = { Type = "Single" },
@@ -88,7 +88,7 @@ local function newPoint(pt, found)
     P.Set(p, "PosY", pt.y)
     P.Set(p, "PointId", pt.id)
     P.Set(p, "Label", pointLabel(pt, found))
-    P.Set(p, "LootMark", (pt.loot and #pt.loot > 0) and 1.0 or 0.0)
+    P.Set(p, "Icon", Points.IconUri(pt))
     P.Set(p, "LabelSize", Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid)))
     return p
 end

@@ -542,6 +542,11 @@ end
     expect(q('Pts.AddDynamic("chest", { id = "box", x = 1, y = 1, map = "M" }) return tostring(Pts.CategoryOf("mantle")) .. tostring(Pts.CategoryOf("box")) .. tostring(Pts.CategoryOf("nope"))')).toBe("armor_uniquechestnil");
   });
 
+  it("gives the icon address of static and runtime points, with the dot for notable loot", () => {
+    const base = "pack://application:,,,/Core;component/Assets/BG3Atlas/";
+    expect(q('Pts.AddDynamic("chest", { id = "box", x = 1, y = 1, map = "M", loot = { "x" } }) return Pts.IconUri({ id = "mantle" }) .. " " .. Pts.IconUri(Pts.ByCategory().chest[1]) .. " " .. Pts.IconUri({ id = "mantle", loot = {} })')).toBe(`${base}armor_unique.png ${base}chest_loot.png ${base}armor_unique.png`);
+  });
+
   it("marks a point as off stage once and reports the change", () => {
     expect(q('local a = Pts.SetOffstage("mantle") local b = Pts.SetOffstage("mantle") local c = Pts.SetOffstage("nope") return tostring(a) .. tostring(b) .. tostring(c) .. tostring(Pts.ByCategory().armor_unique[1].offstage)')).toBe("truefalsefalsetrue");
   });

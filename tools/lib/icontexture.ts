@@ -54,11 +54,19 @@ export function medallion(id: CategoryId, size: number): Bitmap {
   ]);
 }
 
-export function dotImage(size: number): Bitmap {
-  return discs(size, [
-    { r: 48, color: () => outline },
-    { r: 35, color: () => [245, 205, 60] },
-  ]);
+export function lootImage(icon: Bitmap): Bitmap {
+  const image = { size: icon.size, data: icon.data.slice() };
+  const unit = 100 / image.size;
+  for (let y = 0; y < image.size; y++) {
+    for (let x = 0; x < image.size; x++) {
+      const d = Math.hypot((x + 0.5) * unit - 83.3, (y + 0.5) * unit - 16.7);
+      for (const { r, color } of [{ r: 14, color: outline }, { r: 10.2, color: [245, 205, 60] as Rgb }]) {
+        const cover = Math.min(1, Math.max(0, 0.5 - (d - r) / unit));
+        if (cover > 0) over(image.data, (y * image.size + x) * 4, color, cover);
+      }
+    }
+  }
+  return image;
 }
 
 export function placePicture(target: Bitmap, picture: Picture, percent: number, radius = Infinity): void {
@@ -218,7 +226,10 @@ export function ddsFile(image: Bitmap): Buffer {
 
 export function iconTextures(load: (id: CategoryId) => Picture = loadArt): IconTexture[] {
   const make = (name: string, image: Bitmap): IconTexture => ({ name, size: image.size, dds: ddsFile(image) });
-  return [...categoryRules.map((r) => make(r.id, iconImage(r.id, iconSize, load(r.id)))), make("loot_dot", dotImage(32))];
+  return categoryRules.flatMap((r) => {
+    const icon = iconImage(r.id, iconSize, load(r.id));
+    return [make(r.id, icon), make(`${r.id}_loot`, lootImage(icon))];
+  });
 }
 
 export function checkRegistry(lsf: Buffer): void {

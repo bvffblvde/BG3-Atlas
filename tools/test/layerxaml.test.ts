@@ -3,7 +3,7 @@ import { XMLValidator } from "fast-xml-parser";
 import { describe, expect, it } from "vitest";
 import { categoryRules } from "../categories.ts";
 import { categoryColors, categoryIcons } from "../../mod/xaml/icons.ts";
-import { iconSource, layerXaml } from "../lib/layerxaml.ts";
+import { layerXaml } from "../lib/layerxaml.ts";
 import { patchTheme, unpackedPath, worldMapThemes } from "../lib/themes.ts";
 
 const ids = categoryRules.map((r) => r.id);
@@ -48,7 +48,6 @@ describe("layerXaml", () => {
     expect(xaml.split("<ToolTip.Template>").length - 1).toBe(ids.length * 2 + 2);
     expect(xaml.split('<ToolTip Placement="Right" HorizontalOffset="6">').length - 1).toBe(ids.length * 2 + 2);
     expect(xaml).not.toContain("LSTooltip");
-    expect(xaml.split("Opacity=\"{Binding LootMark}\"").length - 1).toBe(ids.length * 2);
     expect(xaml).toMatch(/x:Name="BG3A_Found_trap"[^>]*Opacity="0.45"/);
     expect(xaml).not.toMatch(/x:Name="BG3A_Layer"[^>]*IsHitTestVisible/);
   });
@@ -57,11 +56,14 @@ describe("layerXaml", () => {
     for (const id of ids) {
       const start = xaml.indexOf(`x:Name="BG3A_Cat_${id}"`);
       const control = xaml.slice(start, xaml.indexOf("</ItemsControl>", start));
-      expect(control).toContain(`Source="${iconSource(id)}"`);
-      expect(control).toContain(`Source="${iconSource("loot_dot")}"`);
-      expect(control.split('noesis:Element.PPAAMode="Disabled"').length).toBe(3);
+      expect(control.split("<Image ").length).toBe(2);
+      expect(control).toContain('Source="{Binding Icon}" noesis:Element.PPAAMode="Disabled"');
       expect(control).not.toMatch(/<(Ellipse|Path) /);
     }
+  });
+
+  it("names no image of ours, the game reads the theme before it knows the images of the mod", () => {
+    expect(xaml).not.toContain("Assets/BG3Atlas");
   });
 
   it("draws search highlights on top without catching the mouse", () => {

@@ -49,6 +49,8 @@ describe("mod Lua files", () => {
     expect(props).toContain(written![1]);
     expect(props).toContain("LabelSize");
     expect(src).toMatch(/P\.Set\(p, "LabelSize", /);
+    expect(props).toContain("Icon");
+    expect(src).toContain('P.Set(p, "Icon", Points.IconUri(pt))');
   });
 
   it("layer leaves the UI alone while the set of widgets changes", () => {

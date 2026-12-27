@@ -70,6 +70,11 @@ function Points.CategoryOf(id)
     return ids[id]
 end
 
+function Points.IconUri(pt)
+    local loot = pt.loot and #pt.loot > 0
+    return "pack://application:,,,/Core;component/Assets/BG3Atlas/" .. ids[pt.id] .. (loot and "_loot" or "") .. ".png"
+end
+
 function Points.SetOffstage(id)
     local pt = byId[id]
     if not pt or pt.offstage then

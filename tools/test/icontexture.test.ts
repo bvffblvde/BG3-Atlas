@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { categoryArt } from "../../mod/xaml/icons.ts";
 import { categoryRules } from "../categories.ts";
 import type { Picture } from "../lib/bc7.ts";
-import { artSource, checkRegistry, ddsFile, decodeDxt5, encodeDxt5, iconImage, iconSize, iconTextures, loadArt, medallion, metadataLsx, placePicture } from "../lib/icontexture.ts";
+import { artSource, checkRegistry, ddsFile, decodeDxt5, encodeDxt5, iconImage, iconSize, iconTextures, loadArt, lootImage, medallion, metadataLsx, placePicture } from "../lib/icontexture.ts";
 import { unpackedPath } from "../lib/themes.ts";
 
 const at = (img: { size: number; data: Uint8Array }, x: number, y: number) => {
@@ -52,6 +52,16 @@ describe("iconImage", () => {
   });
 });
 
+describe("lootImage", () => {
+  it("adds a gold dot in the top right corner and leaves the rest alone", () => {
+    const plain = iconImage("chest", iconSize, red);
+    const marked = lootImage(plain);
+    expect(at(marked, 83, 17)).toEqual([245, 205, 60, 255]);
+    expect(at(marked, 50, 50)).toEqual(at(plain, 50, 50));
+    expect(at(plain, 83, 17)).not.toEqual(at(marked, 83, 17));
+  });
+});
+
 describe("dds", () => {
   it("compresses blocks close to the source", () => {
     const img = iconImage("boss", iconSize, red);
@@ -61,7 +71,7 @@ describe("dds", () => {
     expect(sum / back.length).toBeLessThan(5);
   });
 
-  it("writes a DXT5 file without mips, the game did not find our textures with them", () => {
+  it("writes a DXT5 file with one level", () => {
     const file = ddsFile(medallion("chest", 64));
     expect(file.toString("latin1", 0, 4)).toBe("DDS ");
     expect(file.toString("latin1", 84, 88)).toBe("DXT5");
@@ -70,13 +80,12 @@ describe("dds", () => {
     expect(file.length).toBe(128 + 4096);
   });
 
-  it("registers every category and the loot dot", () => {
+  it("registers every category with and without the loot dot", () => {
     const textures = iconTextures(() => red);
-    expect(textures.length).toBe(categoryRules.length + 1);
+    expect(textures.length).toBe(categoryRules.length * 2);
     expect(textures[0].size).toBe(64);
     const lsx = metadataLsx(textures);
-    for (const r of categoryRules) expect(lsx).toContain(`value="Assets/BG3Atlas/${r.id}.png"`);
-    expect(lsx).toContain('value="Assets/BG3Atlas/loot_dot.png"');
+    for (const r of categoryRules) for (const name of [r.id, `${r.id}_loot`]) expect(lsx).toContain(`value="Assets/BG3Atlas/${name}.png"`);
     expect(lsx).toContain(`id="mipcount" type="int8" value="1"`);
   }, 20000);
 });
