@@ -55,7 +55,7 @@ BG3Atlas.Locale.Add("uk", {
     armor_unique = "Броня",
     accessory = "Аксесуари",
     scroll = "Сувої",
-    book = "Книги та записки",
+    book = "Книги, записки",
     key = "Ключі",
     ingredient = "Інгредієнти",
     valuable = "Коштовності",

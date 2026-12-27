@@ -77,3 +77,5 @@ Localization: base files `Localization/English/english.loca` (`English.pak`) and
 - Key to object link: facts `DB_WaypointInfo("<Act>","WAYP_*",(ITEM)<name>_<uuid>,(TRIGGER)...)` in `Mods/Gustav/Story/RawFiles/Goals/_Gustav_Waypoints_Act1.txt` and `Mods/GustavDev/Story/RawFiles/Goals/_Gustav_Waypoints.txt` (some facts have no `(ITEM)`). 40 facts.
 - Names: `Mods/Gustav/Localization/Waypointshrines.lsx` and `Mods/GustavDev/Localization/Waypointshrines2.lsx`, `TranslatedStringKey` nodes (`UUID` = the `WAYP_*` key, `Content` = handle).
 - Globals also hold other global level objects (story NPCs, merchants, unique items), the extractor reads them together with the level's items and characters.
+- Death loot of characters: node `Treasures` with `TreasureItem` children in `Levels/*/Characters`, `Globals/*/Characters` and root templates. It is separate from `InventoryList`.
+- Quest journal: `Mods/GustavDev/Story/Journal/` in `Gustav.pak` (`quest_prototypes.lsx`, `objective_prototypes.lsx`, `Markers/*.lsx`). Rewards are in `QuestStep` under `QuestRewardTables` and `QuestRewardOptionalTables`, markers name their target object.

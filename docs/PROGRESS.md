@@ -424,6 +424,19 @@ Third session, batch check in Act 3 (Lower City save) and Act 2, whole levels co
 - Names the mod makes up (Trap, Mechanism, Hidden spot, Note) are locale keys `plain*`.
 - Search also looks through the names of the current language and folds Polish, Turkish, German, Ukrainian and similar letters.
 - Button and category texts were measured against the widest languages already seen in the game, all fit. Checked on screen with a mouse at 1920x1080, large panel, all 14 other languages switched from the console: every letter is drawn, Japanese, Korean and Chinese included. The French barrels label was cut and five labels are shorter now (fr, uk, pl, zh-CN, zh-TW).
-- Point names come from the running game (12535 points asked, 3 stayed English: Bulette has no handle, Orin and Nightwarden Minthara have one but the game gave no text, cause unknown). Not checked: the game itself set to another language, the gamepad panel in the new languages.
+- Point names come from the running game (12535 points asked, 3 stayed English: Bulette has no handle, Orin and Nightwarden Minthara have one but the game gave no text, cause unknown). The gamepad panel was checked in 12 languages, all texts fit (the barrels, books and doors labels are shorter in German, books in Ukrainian). Not checked: the game itself set to another language (only English and Russian are installed here).
 - The new cover and header with 15 flags are drawn by `work/covers-1.3.1/covers.py` (not in git). They go to Nexus and to `.github/assets/cover.jpg` together with 1.3.1, because 1.3.0 has three languages.
 - For the 1.3.1 release: README languages table and the search line, roadmap item about Brazilian Portuguese point names.
+
+## Research for 1.4: unique items and story rewards (2026-12-27)
+
+Counted over the game files: 734 different names of weapons, armour and jewellery that are uncommon or better.
+
+- 268 are on the map today (lying in the world or listed as loot of a point).
+- Missing source 1: characters have a `Treasures` list next to `InventoryList` (662 level objects, 52 templates), the extractor never read it. It holds the loot of Sarevok, Raphael (Helldusk Armour), the Steel Watcher Titan (Gontr Mael), Ansur (Balduran's Giantslayer), Orin and others. 16 names belong to characters that already have a point.
+- Missing source 2: trader stock. The tables are known (`TradeTreasures`), 115 names are sold only by traders that already have a point. Stock changes with the story through `PROC_SetCustomTradeTreasure(character, table)` in the goals (Dammon, Mattis, Helsik, Derryth and others) and `DB_WYR_Ironhand_TradeTreasure`, together with other story tables 53 more names.
+- Missing source 3: 104 names are held by 158 characters or bodies without a point (Omeluum, Nere, Viconia, Isobel, Lorroakan). Omeluum, Vicar Humbletoes and Ferg Drogher look like merchants whose table name does not say Trade or Vendor (unverified).
+- Quest rewards: `Mods/GustavDev/Story/Journal/quest_prototypes.lsx`, node `QuestStep`, children `QuestRewardTables` (87) and `QuestRewardOptionalTables` (4). 23 of the tables hold rare gear, 26 names, with the title of the quest. The file does not say who hands the reward over, so 23 places have to be matched by hand from the quest markers.
+- Made by scripts from templates: 11 names (Adamantine Forge, Sussur weapons, the silver sword of Voss).
+- 75 names are used nowhere, mostly cut items (Mourning Frost is an exception, it is assembled from three parts). 18 are plain +1 or +2 gear.
+- Area box checked in Rivington: 11 barrels of the crossing lie outside of the map picture, nothing else is lost. The mountain pass level itself (`CRE_Main_A`) is still not checked.
