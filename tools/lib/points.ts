@@ -110,13 +110,19 @@ export function isLeftover(name: string): boolean {
   return name.includes("%%%") || /^(Object|Объект)$/.test(name);
 }
 
+const wreckRe = /^(Damaged|Torn|Crushed|Smashed) /;
+
+export function isWreck(name: string, category: CategoryId): boolean {
+  return category === "trap" && wreckRe.test(name);
+}
+
 export function buildPoint(obj: RawObject, ctx: ExtractContext): PointResult {
   const input = categoryInput(obj, ctx);
   const interesting = isInteresting(input);
   const category = categorize(input);
   if (!category) return { point: null, interesting };
   const name = readableName(displayName(obj, input, ctx, "en", category), category, "en");
-  if (isLeftover(name)) return { point: null, interesting: false };
+  if (isLeftover(name) || isWreck(name, category)) return { point: null, interesting: false };
   const where = assignSubmap(obj.pos, ctx.submaps);
   const desc = input.attrs.Description;
   return {
@@ -134,7 +140,7 @@ export function buildPoint(obj: RawObject, ctx: ExtractContext): PointResult {
       nameRu: readableName(displayName(obj, input, ctx, "ru", category), category, "ru"),
       description: ctx.loca.text(desc, "en") ?? "",
       descriptionRu: ctx.loca.text(desc, "ru") ?? "",
-      flags: flags(input),
+      flags: obj.copied ? [...flags(input), "copy"] : flags(input),
       rarity: rarityCode(input.stat?.data.Rarity),
       loot: ctx.loot ? lootFor(input.contents, input.inventory.filter((t) => !isTraderTable(t)), ctx.loot, input.kind === "character" && ctx.equipment && input.attrs.Equipment ? ctx.equipment(input.attrs.Equipment) : []) : [],
     },

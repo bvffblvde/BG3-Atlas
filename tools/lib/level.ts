@@ -18,6 +18,7 @@ export interface RawObject {
   contents: string[];
   inventory: string[];
   tradeTables: string[];
+  copied?: boolean;
 }
 
 export const levelModules = ["Gustav", "GustavDev"];
@@ -74,19 +75,25 @@ export function readLevelObjects(lsxRoot: string, level: string, placement: Plac
 export interface PlacedLevel {
   level: string;
   placement: Placement;
+  copied?: boolean;
 }
 
 function placedLevels(lsxRoot: string, templates: TemplateIndex, group: MapGroup, skip: Set<string>): PlacedLevel[] {
   const subLevels = subLevelIndex(templates);
   const result: PlacedLevel[] = [{ level: group.main, placement: identity }];
-  const seen = new Set([group.main]);
+  const seen = new Map([[group.main, result[0]]]);
   for (let i = 0; i < result.length; i++) {
     const parent = result[i];
     const lts = levelFiles(lsxRoot, parent.level, "LevelTemplates").flat();
     for (const ref of findSubLevels(lts, subLevels, (l) => isSubLevelOf(group, l) && !skip.has(l))) {
-      if (seen.has(ref.level)) continue;
-      seen.add(ref.level);
-      result.push({ level: ref.level, placement: composePlacement(parent.placement, ref.placement) });
+      const known = seen.get(ref.level);
+      if (known) {
+        known.copied = true;
+        continue;
+      }
+      const placed: PlacedLevel = { level: ref.level, placement: composePlacement(parent.placement, ref.placement), ...(ref.copied ? { copied: true } : {}) };
+      seen.set(ref.level, placed);
+      result.push(placed);
     }
   }
   return result;
@@ -109,11 +116,11 @@ export function groupLevels(lsxRoot: string, templates: TemplateIndex, group: Ma
 export function readGroup(lsxRoot: string, templates: TemplateIndex, group: MapGroup): RawObject[] {
   const out: RawObject[] = [];
   const seen = new Set<string>();
-  for (const { level, placement } of groupLevels(lsxRoot, templates, group)) {
+  for (const { level, placement, copied } of groupLevels(lsxRoot, templates, group)) {
     for (const obj of readLevelObjects(lsxRoot, level, placement)) {
       if (seen.has(obj.id)) continue;
       seen.add(obj.id);
-      out.push(obj);
+      out.push(copied ? { ...obj, copied } : obj);
     }
   }
   return out;

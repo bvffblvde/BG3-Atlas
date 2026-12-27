@@ -91,6 +91,7 @@ describe("pointsLua height", () => {
 describe("pointsLua story flag", () => {
   it("writes the story flag as bit 8", () => {
     expect(pointsLua([point({ id: "s", flags: ["story"] })], origin)).toContain(',8,nil,nil,0,nil,');
+    expect(pointsLua([point({ id: "s", flags: ["copy"] })], origin)).toContain(',32,nil,nil,0,nil,');
   });
 });
 

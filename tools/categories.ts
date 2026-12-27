@@ -24,7 +24,7 @@ export type CategoryId =
   | "boss"
   | "animal";
 
-export type Flag = "locked" | "trapped" | "hidden" | "story" | "step";
+export type Flag = "locked" | "trapped" | "hidden" | "story" | "step" | "copy";
 
 export interface CategoryInput {
   kind: "item" | "character";
@@ -80,6 +80,7 @@ const hiddenSwitchRe = /Hidden|Secret/;
 const mechanismRe = /(^|_)(PUZ|DOOR)_|Door|Lever|Button|Switch|Wall|Hatch|Entrance_/;
 const trapRe = /Trap/i;
 const disarmRe = /Disar?m|Toolkit/i;
+const plaqueRe = /_Plaque_/;
 const plateRe = /Pressure_?Plate/i;
 const smokepowderRe = /SmokepowderTrap/i;
 const keyRe = /(^|_)Key(_|$)|Key$/;
@@ -118,7 +119,7 @@ function isTrapped(i: CategoryInput): boolean {
 
 function isTrapByName(i: CategoryInput): boolean {
   if (isTrue(i.attrs.IsKey) || isSpellScroll(i) || isNote(i)) return false;
-  return anyName(i, trapRe) && !anyName(i, smokepowderRe) && !anyName(i, disarmRe);
+  return anyName(i, trapRe) && !anyName(i, smokepowderRe) && !anyName(i, disarmRe) && !templateName(i, plaqueRe);
 }
 
 function isHidden(i: CategoryInput): boolean {

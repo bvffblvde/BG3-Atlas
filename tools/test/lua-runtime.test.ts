@@ -534,7 +534,7 @@ describe("Detect", () => {
 
 describe("Live", () => {
   const stub = `BG3Atlas.Probe = { Get = function(o, k) return o and o[k] end, Uuid = function(e) return e.uuid end, Str = tostring, Log = function() end }
-BG3Atlas.Points = { Has = function(id) return id == "crate" or id == "plain" end, Base = function(id) return id end }
+BG3Atlas.Points = { Has = function(id) return id == "crate" or id == "plain" end, Get = function(id) return { id = id, flags = 0 } end, Base = function(id) return id end }
 BG3Atlas.World = { Ready = function() return true end }
 local function thing(uuid, root) return { uuid = uuid, GameObjectVisual = { RootTemplateId = root } } end
 local world = { live1 = thing("live1", "crate"), plain = thing("plain", "plain"), rat = thing("rat", "generic") }
@@ -555,6 +555,64 @@ Ext.Events = { SessionLoaded = { Subscribe = function(_, fn) onLoad = fn end } }
 
   it("forgets everything when another save is loaded", () => {
     expect(live('V.Scan() onLoad() return tostring(V.Entity("crate"))')).toBe("nil");
+  });
+});
+
+describe("Live copies", () => {
+  const stub = `BG3Atlas.Probe = { Get = function(o, k) return o and o[k] end, Uuid = function(e) return e.uuid end, Pos = function(e) return e.pos end, Str = tostring, Log = function() end }
+local pts = { trunk = { id = "trunk", map = "M", x = 100, y = 50, flags = 32 } }
+BG3Atlas.Points = { Has = function(id) return pts[id] ~= nil end, Get = function(id) return pts[id] end, Base = function(id) return id end, ToLocal = function(_, x, z) return x, -z end }
+BG3Atlas.World = { Ready = function() return true end }
+local world = {}
+local function put(uuid, pos, bag) world[uuid] = { uuid = uuid, pos = pos, InventoryMember = bag, GameObjectVisual = { RootTemplateId = "trunk" } } end
+Ext.Entity = { Get = function(id) return world[id] end, GetAllEntitiesWithComponent = function() local out = {} for _, e in pairs(world) do out[#out + 1] = e end return out end }
+Ext.Timer = { WaitFor = function() end }
+local onLoad
+Ext.Events = { SessionLoaded = { Subscribe = function(_, fn) onLoad = fn end } }
+`;
+  const live = (body: string) => run(["Live.lua"], `(function() local V = BG3Atlas.Live local function show() local e = V.Entity("trunk") return e and e.uuid or "none" end ${body} end)()`, stub);
+
+  it("takes the object standing at the point and never the one kept far away for cutscenes", () => {
+    expect(live('put("far", { -1087, 0, -946 }) V.Scan() return show()')).toBe("none");
+    expect(live('put("far", { -1087, 0, -946 }) put("real", { 101, 0, -50 }) V.Scan() return show()')).toBe("real");
+  });
+
+  it("follows the swap of the two versions of a place", () => {
+    expect(live('put("far", { -1087, 0, -946 }) V.Scan() local a = show() put("real", { 101, 0, -50 }) V.Scan() local b = show() world.real = nil return a .. " " .. b .. " " .. show()')).toBe("none real none");
+  });
+
+  it("still knows an object somebody took along", () => {
+    expect(live('put("bag", nil, {}) V.Scan() return show()')).toBe("bag");
+  });
+
+  it("says whether it has looked around since the save was loaded", () => {
+    expect(live('local a = V.Known() V.Scan() local b = V.Known() onLoad() return tostring(a) .. " " .. tostring(b) .. " " .. tostring(V.Known())')).toBe("false true false");
+  });
+});
+
+describe("Detect.Check places with two versions", () => {
+  const stub = `BG3Atlas.Probe = { Get = function(o, k) return o and o[k] end, Str = tostring, Log = function() end }
+local found = {}
+BG3Atlas.Found = { IsFound = function(id) return id == "old" end, IsBlocked = function() return false end, SetFound = function(id) found[#found + 1] = id end }
+local off = {}
+BG3Atlas.Points = { SetOffstage = function(id, on) off[#off + 1] = id .. "=" .. tostring(on) return true end }
+local known = true
+BG3Atlas.Live = { Known = function() return known end, Entity = function(id) if id == "here" then return { Transform = {} } end return nil end }
+Ext.Entity = { Get = function() return nil end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+`;
+  const check = (id: string, cat: string, before = "") => run(["Detect.lua"], `(function() ${before} BG3Atlas.Detect.Check({ id = "${id}", cat = "${cat}", flags = 32, map = "M", x = 0, y = 0, name = "n" }, true) return table.concat(off, ",") .. "|" .. table.concat(found, ",") end)()`, stub);
+
+  it("hides points of the version that is not there, found ones too, and shows the other", () => {
+    for (const cat of ["container", "remains", "ingredient"]) {
+      expect(check("gone", cat)).toBe("gone=true|");
+      expect(check("old", cat)).toBe("old=true|");
+      expect(check("here", cat)).toContain("here=false");
+    }
+  });
+
+  it("waits until the objects of the level are known", () => {
+    expect(check("gone", "container", "known = false")).toBe("|");
   });
 });
 

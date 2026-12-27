@@ -35,6 +35,22 @@ describe("findSubLevels", () => {
     expect(refs[0].via).toBe("LT_WLD_Grove");
     expect(refs[0].placement.pos).toEqual([213.57, 0, 689.44]);
   });
+
+  it("tells when the same level is placed more than once", () => {
+    expect(refs[0].copied).toBe(true);
+    const once = findSubLevels(parseLsx(xml), subLevels, (l) => l === "CMP_Basement_A");
+    expect(once[0].copied).toBe(false);
+  });
+
+  it("prefers the real place over the copy for cutscenes", () => {
+    const both = `<save><region id="Templates"><node id="Templates"><children>
+${lt("LT_WLD_CIN_Grove_000", "t-grove", "-1500 0 -600")}
+${lt("LT_WLD_Grove", "t-grove", "213.57 0 689.44")}
+</children></node></region></save>`;
+    const r = findSubLevels(parseLsx(both), subLevels, isWildernessSubLevel);
+    expect(r.map((x) => x.via)).toEqual(["LT_WLD_Grove"]);
+    expect(r[0].copied).toBe(true);
+  });
 });
 
 describe("isWildernessSubLevel", () => {

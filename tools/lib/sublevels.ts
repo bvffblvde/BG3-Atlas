@@ -5,7 +5,10 @@ export interface SubLevelRef {
   level: string;
   placement: Placement;
   via: string;
+  copied: boolean;
 }
+
+const cutsceneRe = /_CIN_/;
 
 export function readPlacement(node: LsxNode): Placement {
   const t = child(node, "Transform");
@@ -21,14 +24,15 @@ export function isWildernessSubLevel(level: string): boolean {
 }
 
 export function findSubLevels(levelTemplates: LsxNode[], subLevelByTemplate: Map<string, string>, accept: (level: string) => boolean): SubLevelRef[] {
-  const out: SubLevelRef[] = [];
-  const seen = new Set<string>();
+  const out = new Map<string, SubLevelRef>();
   for (const go of findAll(levelTemplates, "GameObjects")) {
     if (attr(go, "Type") !== "LevelTemplate") continue;
     const level = subLevelByTemplate.get(attr(go, "TemplateName") ?? "");
-    if (!level || seen.has(level) || !accept(level)) continue;
-    seen.add(level);
-    out.push({ level, placement: readPlacement(go), via: attr(go, "Name") ?? "" });
+    if (!level || !accept(level)) continue;
+    const via = attr(go, "Name") ?? "";
+    const first = out.get(level);
+    if (first) first.copied = true;
+    if (!first || (cutsceneRe.test(first.via) && !cutsceneRe.test(via))) out.set(level, { level, placement: readPlacement(go), via, copied: !!first });
   }
-  return out;
+  return [...out.values()];
 }

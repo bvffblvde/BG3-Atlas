@@ -52,6 +52,7 @@ local placed = {
 
 local noted = 4 | 8
 local stepped = 16
+local copied = 32
 
 local queue = nil
 local queueMap = nil
@@ -164,7 +165,23 @@ local function goneForGood(entry, near, entity)
     return now - missingSince[entry.id] >= Detect.GoneMs
 end
 
+local function elsewhere(entry)
+    if ((entry.flags or 0) & copied) == 0 or not BG3Atlas.Live.Known() then
+        return false
+    end
+    local ok, entity = pcall(BG3Atlas.Live.Entity, entry.id)
+    local off = not ok or not entity
+    if Points.SetOffstage(entry.id, off) then
+        offstageChanged = true
+        stats[off and "left" or "came"] = stats[off and "left" or "came"] + 1
+    end
+    return off
+end
+
 local function check(entry, near)
+    if elsewhere(entry) then
+        return
+    end
     if Found.IsFound(entry.id) or Found.IsBlocked(entry.id) then
         return
     end

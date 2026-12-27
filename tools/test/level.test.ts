@@ -76,6 +76,20 @@ describe("readWilderness", () => {
     expect(byId.get("sub-item")!.level).toBe("WLD_Camp_D");
   });
 
+  it("marks objects of levels the game keeps in several places", () => {
+    put(
+      root,
+      "Mods/Gustav/Levels/BGO_Main_A/LevelTemplates/_merged.lsx",
+      save(go("b1", "LT_Real", "t-lt", "10 0 0", '<attribute id="Type" type="FixedString" value="LevelTemplate" />'), go("b2", "LT_WLD_CIN_Camp_000", "t-lt", "900 0 0", '<attribute id="Type" type="FixedString" value="LevelTemplate" />')),
+    );
+    const bgo = readGroup(root, templates, { main: "BGO_Main_A", prefix: "WLD" });
+    const item = bgo.find((o) => o.id === "sub-item")!;
+    expect(item.copied).toBe(true);
+    expect(item.pos[0]).toBeCloseTo(11, 4);
+    expect(byId.get("sub-item")!.copied).toBeUndefined();
+    expect(byId.get("main-item")!.copied).toBeUndefined();
+  });
+
   it("collects container contents", () => {
     expect(byId.get("sub-item")?.contents).toEqual(["t-ring"]);
   });

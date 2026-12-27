@@ -101,6 +101,10 @@ describe("categorize", () => {
     expect(categorize(input({ name: "S_DEN_SmokepowderTrap_002" }))).toBe(null);
   });
 
+  it("does not call engraved plaques traps because of their names", () => {
+    expect(categorize(input({ name: "S_LOW_TrapPlaque", templateNames: ["DEC_GEN_Plaque_Bronze_B", "BASE_DEC_Medium_Immovable"] }))).toBeNull();
+  });
+
   it("does not call disarm kits, keys and notes traps because of their names", () => {
     expect(categorize(input({ templateNames: ["TOOL_GEN_Trap_Disarm_Toolkit_A"] }))).toBe(null);
     expect(categorize(input({ name: "S_SCL_TrapRoom_Key", attrs: { IsKey: "True" } }))).toBe("key");

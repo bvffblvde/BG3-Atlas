@@ -118,7 +118,8 @@
             "trapped",
             "hidden",
             "story",
-            "step"
+            "step",
+            "copy"
           ]
         },
         "uniqueItems": true
