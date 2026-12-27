@@ -119,7 +119,8 @@
             "hidden",
             "story",
             "step",
-            "copy"
+            "copy",
+            "spot"
           ]
         },
         "uniqueItems": true

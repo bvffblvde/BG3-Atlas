@@ -37,6 +37,15 @@ describe("story scripts", () => {
     expect(applyStory([point(4)], roles).map((p) => p.id)).toEqual([id(4)]);
   });
 
+  it("shows one point for the halves of an item the story puts on stage side by side", () => {
+    const halves = parseStory([["INITSECTION", `SetOnStage(S_Tip_${id(1)}, 0);`, `SetOnStage(S_Handle_${id(2)}, 0);`, "KBSECTION", `SetOnStage(S_Tip_${id(1)}, 1);`, `SetOnStage(S_Handle_${id(2)}, 1);`].join("\n")]);
+    const half = (n: number, x: number, name = "Broken Dagger") => point(n, { name, map: "M", pos: { x, y: 0, z: 0 } } as Partial<Point>);
+    expect(applyStory([half(1, 0), half(2, 2)], halves).map((p) => p.id)).toEqual([id(1)]);
+    expect(applyStory([half(1, 0), half(2, 20)], halves)).toHaveLength(2);
+    expect(applyStory([half(1, 0), half(2, 2, "Dagger")], halves)).toHaveLength(2);
+    expect(applyStory([half(3, 0), half(4, 2)], halves)).toHaveLength(2);
+  });
+
   it("ignores comments, negations and items hidden only later in the story", () => {
     expect(applyStory([point(6), point(7)], roles).map((p) => p.flags)).toEqual([[], []]);
   });

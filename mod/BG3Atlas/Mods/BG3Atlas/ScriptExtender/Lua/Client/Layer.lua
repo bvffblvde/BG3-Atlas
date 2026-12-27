@@ -15,6 +15,7 @@ Layer.LabelSize = 26
 Layer.SettleMs = 500
 Layer.PanelWaitMs = 2000
 Layer.SoftRebuildMs = 15000
+Layer.MaxDrop = 400
 
 local softRebuild = {}
 
@@ -120,6 +121,8 @@ local placed = {}
 local syncedVersion = -1
 local searchVersion = -1
 local viewKey = "none"
+local view = { key = "none", boxes = {} }
+local shifted = false
 local currentMap = nil
 local rebuild = false
 local rebuildGen = 0
@@ -159,6 +162,17 @@ local function insideSubregion(pt)
     return BG3Atlas.Submaps.InArea(subregion, pt.x, pt.y)
 end
 
+local function insideView(map, keys, x, y)
+    if keys[viewKey] then
+        return true
+    end
+    if not view.surface then
+        return false
+    end
+    local wx, wz = Points.ToWorld(map, x, y)
+    return wx ~= nil and BG3Atlas.Submaps.Sees(view, keys, wx, wz)
+end
+
 local function inView(pt)
     local keys = pt._keys
     if not keys then
@@ -168,7 +182,7 @@ local function inView(pt)
         end
         pt._keys = keys
     end
-    return not pt.offstage and keys[viewKey] == true and insideSubregion(pt) and not BG3Atlas.Movers.IsAlly(pt)
+    return not pt.offstage and pt.map == currentMap and insideView(pt.map, keys, pt.x, pt.y) and insideSubregion(pt) and not BG3Atlas.Movers.IsAlly(pt)
 end
 
 function Layer.RequestRebuild()
@@ -254,14 +268,15 @@ local function updateView(found)
     if not fromGame then
         building, floor = BG3Atlas.Submaps.Assign(map, pos[1], pos[2], pos[3])
     end
-    local key = BG3Atlas.Submaps.Key(map, building, floor)
-    if building ~= nil and countForKey(key) == 0 and (not fromGame or BG3Atlas.Submaps.Known(map, building)) then
-        key = BG3Atlas.Submaps.Key(map, nil, nil)
+    local next = BG3Atlas.Submaps.View(map, building, floor)
+    if building ~= nil and countForKey(next.key) == 0 and (not fromGame or BG3Atlas.Submaps.Known(map, building)) then
+        next = BG3Atlas.Submaps.View(map, nil, nil)
     end
-    if key ~= viewKey then
-        viewKey = key
-        rebuild = true
-        P.Log("map view: " .. key)
+    if next.key ~= viewKey then
+        viewKey = next.key
+        view = next
+        shifted = true
+        P.Log("map view: " .. viewKey)
     end
 end
 
@@ -274,13 +289,11 @@ local function fillAreas(vm)
     local text = BG3Atlas.Locale.Text(lang)
     local labelSize = Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid))
     for _, row in ipairs(Fights.ForMap(currentMap)) do
-        local visible = false
+        local keys = {}
         for _, k in ipairs(BG3Atlas.Submaps.Keys(currentMap, row[10], row[11])) do
-            if k == viewKey then
-                visible = true
-            end
+            keys[k] = true
         end
-        if visible and not Fights.Over(row) and insideSubregion({ x = row[2], y = row[3] }) then
+        if insideView(currentMap, keys, row[2], row[3]) and not Fights.Over(row) and insideSubregion({ x = row[2], y = row[3] }) then
             local a = Ext.UI.Instantiate("BG3A_Area")
             P.Set(a, "PosX", row[2])
             P.Set(a, "PosY", row[3])
@@ -300,23 +313,28 @@ local function fillAreas(vm)
     end
 end
 
+local function fillCategory(vm, cat)
+    local total = 0
+    local active = vm["Cat_" .. cat]
+    local done = vm["Found_" .. cat]
+    for _, pt in ipairs(Points.ByCategory()[cat] or {}) do
+        if placed[pt.id] == nil and inView(pt) then
+            local isFound = BG3Atlas.Found.IsFound(pt.id)
+            local coll = isFound and done or active
+            coll[#coll + 1] = newPoint(pt, isFound)
+            placed[pt.id] = isFound
+            viewList[#viewList + 1] = { pt = pt, cat = cat }
+            total = total + 1
+        end
+    end
+    return total
+end
+
 local function fillCategories(vm)
     local total = 0
-    local byCategory = Points.ByCategory()
     for _, cat in ipairs(BG3Atlas.Guard.Missing(Points.Categories, Settings.IsEnabled, built)) do
         built[cat] = true
-        local active = vm["Cat_" .. cat]
-        local done = vm["Found_" .. cat]
-        for _, pt in ipairs(byCategory[cat] or {}) do
-            if inView(pt) then
-                local isFound = BG3Atlas.Found.IsFound(pt.id)
-                local coll = isFound and done or active
-                coll[#coll + 1] = newPoint(pt, isFound)
-                placed[pt.id] = isFound
-                viewList[#viewList + 1] = { pt = pt, cat = cat }
-                total = total + 1
-            end
-        end
+        total = total + fillCategory(vm, cat)
     end
     return total
 end
@@ -345,6 +363,62 @@ local function removeById(coll, id)
     return false
 end
 
+local function clear(coll)
+    for i = #coll, 1, -1 do
+        coll[i] = nil
+    end
+end
+
+local function dropPoints(coll, gone)
+    for i = #coll, 1, -1 do
+        local item = coll[i]
+        if item and gone[P.Get(item, "PointId")] then
+            coll[i] = nil
+        end
+    end
+end
+
+local function leaving()
+    local kept, gone, touched, count = {}, {}, {}, 0
+    for _, v in ipairs(viewList) do
+        if inView(v.pt) then
+            kept[#kept + 1] = v
+        else
+            gone[v.pt.id] = true
+            touched[(placed[v.pt.id] and "Found_" or "Cat_") .. v.cat] = true
+            count = count + 1
+        end
+    end
+    return kept, gone, touched, count
+end
+
+local function shiftView(vm)
+    local kept, gone, touched, count = leaving()
+    if count > Layer.MaxDrop then
+        return false
+    end
+    for name in pairs(touched) do
+        dropPoints(vm[name], gone)
+    end
+    for id in pairs(gone) do
+        placed[id] = nil
+        if pointObjects[labelPid] then
+            pointObjects[labelPid][id] = nil
+        end
+    end
+    viewList = kept
+    local added = 0
+    for cat in pairs(built) do
+        added = added + fillCategory(vm, cat)
+    end
+    clear(vm.Areas_hostile)
+    clear(vm.Areas_other)
+    fillAreas(vm)
+    searchVersion = -1
+    P.Log("map view changed: " .. count .. " points left, " .. added .. " came")
+    return true
+end
+
 local function syncSearch(vm)
     local version = BG3Atlas.Search.Version()
     if version == searchVersion then
@@ -352,9 +426,7 @@ local function syncSearch(vm)
     end
     searchVersion = version
     local coll = vm.Search
-    for i = #coll, 1, -1 do
-        coll[i] = nil
-    end
+    clear(coll)
     for _, pt in ipairs(BG3Atlas.Search.Show(inView)) do
         coll[#coll + 1] = newPoint(pt, BG3Atlas.Found.IsFound(pt.id))
     end
@@ -813,6 +885,8 @@ local function loadState(pid)
     syncedVersion = st.syncedVersion or -1
     searchVersion = st.searchVersion or -1
     viewKey = st.viewKey or "none"
+    view = st.view or { key = "none", boxes = {} }
+    shifted = st.shifted or false
     rebuild = st.rebuild or false
     seenGen = st.seenGen or -1
     viewList = st.viewList or {}
@@ -831,6 +905,8 @@ local function saveState(pid)
         syncedVersion = syncedVersion,
         searchVersion = searchVersion,
         viewKey = viewKey,
+        view = view,
+        shifted = shifted,
         rebuild = rebuild,
         seenGen = seenGen,
         viewList = viewList,
@@ -937,6 +1013,11 @@ function updatePlayer(found)
             break
         end
     end
+    if shared and shifted and not shiftView(shared) then
+        shared = nil
+        forced = true
+    end
+    shifted = false
     if shared then
         syncFound(shared)
         local added = fillCategories(shared)

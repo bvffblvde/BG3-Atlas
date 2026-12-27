@@ -73,6 +73,8 @@ export const fightLook: Record<FightKind, { rim: string; back: string; line: str
   other: { rim: "#968C78", back: "#28241E", line: "#B0A692", glow: "#BEAA82", glowPower: 0.35, fill: 0.08 },
 };
 
+export const spotArt = { file: "ControllerUIIcons/skills_png/Spell_Divination_TrueSeeing", size: 82 };
+
 export const fightArt = { file: "ControllerUIIcons/items_png/Item_WPN_HUM_Longsword_Deathknight", size: 84 };
 
 export const categoryArt: Record<CategoryId, { file: string; size: number; back: string }> = {

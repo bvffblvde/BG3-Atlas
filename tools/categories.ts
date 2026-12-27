@@ -24,7 +24,7 @@ export type CategoryId =
   | "boss"
   | "animal";
 
-export type Flag = "locked" | "trapped" | "hidden" | "story" | "step" | "copy";
+export type Flag = "locked" | "trapped" | "hidden" | "story" | "step" | "copy" | "spot";
 
 export interface CategoryInput {
   kind: "item" | "character";
@@ -133,6 +133,10 @@ function isRareGear(i: CategoryInput, type: string): boolean {
   return i.stat?.type === type && (uniqueRarity.has(i.stat.data.Rarity ?? "") || isTrue(i.attrs.StoryItem));
 }
 
+function isFood(i: CategoryInput): boolean {
+  return Number(i.stat?.data.SupplyValue ?? 0) > 0;
+}
+
 function isContainer(i: CategoryInput): boolean {
   return set(i.attrs.InventoryType) || anyName(i, /(^|_)CONT(_|$)/);
 }
@@ -166,7 +170,7 @@ export const categoryRules: { id: CategoryId; test: (i: CategoryInput) => boolea
   { id: "weapon_unique", test: (i) => isRareGear(i, "Weapon") },
   { id: "accessory", test: (i) => i.stat?.type === "Armor" && accessorySlots.has(i.stat.data.Slot ?? "") },
   { id: "armor_unique", test: (i) => isRareGear(i, "Armor") },
-  { id: "ingredient", test: (i) => !isCharacter(i) && (objectCategory(i).includes("Ingredient") || anyName(i, /ALCH_Ingredient|CONS_Mushrooms|CONS_Herbs/)) },
+  { id: "ingredient", test: (i) => !isCharacter(i) && !isFood(i) && (objectCategory(i).includes("Ingredient") || anyName(i, /ALCH_Ingredient|CONS_Mushrooms|CONS_Herbs/)) },
   { id: "valuable", test: (i) => !isCharacter(i) && (/^(Gold|PreciousGem)/.test(objectCategory(i)) || anyName(i, /LOOT_Gold|Gold_Stash|LOOT_GEN_Gem|(^|_)GEM_/)) },
   { id: "notable", test: (i) => isNotable(i) },
   { id: "chest", test: (i) => !isCharacter(i) && isContainer(i) && hasLoot(i) && (templateName(i, chestRe) || isLocked(i)) },
@@ -187,6 +191,7 @@ export function flags(input: CategoryInput): Flag[] {
   if (isLocked(input)) out.push("locked");
   if (isTrapped(input)) out.push("trapped");
   if (isHidden(input)) out.push("hidden");
+  if (isHidden(input) && !anyName(input, buriedRe)) out.push("spot");
   if (anyName(input, plateRe)) out.push("step");
   if (/^S_ORI_/.test(input.name)) out.push("story");
   return out;
@@ -205,6 +210,6 @@ export function isInteresting(i: CategoryInput): boolean {
     i.waypoint === true ||
     (anyName(i, /(^|_)PUZ_/) && !anyName(i, propRe)) ||
     (anyName(i, /(^|_)DOOR_/) && isLocked(i)) ||
-    /^(Gold|PreciousGem|Ingredient|MagicScroll)/.test(objectCategory(i))
+    (/^(Gold|PreciousGem|Ingredient|MagicScroll)/.test(objectCategory(i)) && !isFood(i))
   );
 }

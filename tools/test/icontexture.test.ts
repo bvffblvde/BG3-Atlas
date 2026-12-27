@@ -81,11 +81,11 @@ describe("dds", () => {
   });
 
   it("registers every category with and without the loot dot", () => {
-    const textures = iconTextures(() => red);
-    expect(textures.length).toBe(categoryRules.length * 2);
+    const textures = iconTextures(() => red, () => red);
+    expect(textures.length).toBe(categoryRules.length * 2 + 2);
     expect(textures[0].size).toBe(64);
     const lsx = metadataLsx(textures);
-    for (const r of categoryRules) for (const name of [r.id, `${r.id}_loot`]) expect(lsx).toContain(`value="Assets/BG3Atlas/${name}.png"`);
+    for (const id of [...categoryRules.map((r) => r.id), "hidden_spot"]) for (const name of [id, `${id}_loot`]) expect(lsx).toContain(`value="Assets/BG3Atlas/${name}.png"`);
     expect(lsx).toContain(`id="mipcount" type="int8" value="1"`);
   }, 20000);
 });

@@ -38,9 +38,21 @@ export function parseStory(goals: string[]): StoryRoles {
   return roles;
 }
 
+const halfDistance = 3;
+
+function dropHalves(points: Point[], roles: StoryRoles): Point[] {
+  const kept: Point[] = [];
+  return points.filter((p) => {
+    if (!roles.offAtStart.has(p.id)) return true;
+    const twin = kept.some((o) => o.map === p.map && o.category === p.category && o.name === p.name && Math.hypot(o.pos.x - p.pos.x, o.pos.y - p.pos.y, o.pos.z - p.pos.z) <= halfDistance);
+    if (!twin) kept.push(p);
+    return !twin;
+  });
+}
+
 export function applyStory(points: Point[], roles: StoryRoles): Point[] {
   const shown = new Set(points.map((p) => p.id));
-  return points
+  return dropHalves(points, roles)
     .filter((p) => {
       if (roles.offAtStart.has(p.id) && roles.toInventory.has(p.id) && !roles.onLater.has(p.id)) return false;
       const chest = roles.buried.get(p.id);

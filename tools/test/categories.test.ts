@@ -91,6 +91,19 @@ describe("categorize", () => {
     expect(categorize(i)).toBe(expected);
   });
 
+  it("tells what has to be noticed from what has to be dug up", () => {
+    const door = input({ templateNames: ["DOOR_Hidden_Wall"] });
+    const mound = input({ templateNames: ["CONT_BuriedChest"], attrs: { InventoryType: "1" }, contents: ["x"] });
+    expect([categorize(door), flags(door)]).toEqual(["hidden_stash", ["hidden", "spot"]]);
+    expect([categorize(mound), flags(mound)]).toEqual(["hidden_stash", ["hidden"]]);
+  });
+
+  it("leaves out food that also goes into the cauldron", () => {
+    const apple = input({ stat: stat("Object", { ObjectCategory: "Ingredient", SupplyValue: "3" }) });
+    expect(categorize(apple)).toBeNull();
+    expect(isInteresting(apple)).toBe(false);
+  });
+
   it("puts a trapped chest into trap and still flags it", () => {
     const i = input({ templateNames: ["CONT_GEN_Chest_A"], attrs: { IsTrap: "True", InventoryType: "2" } });
     expect(categorize(i)).toBe("trap");

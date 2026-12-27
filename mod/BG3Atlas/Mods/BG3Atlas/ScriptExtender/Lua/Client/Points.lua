@@ -58,6 +58,14 @@ function Points.ToLocal(map, x, z)
     return x - o.x, o.z - z
 end
 
+function Points.ToWorld(map, x, y)
+    local o = origins[map]
+    if not o then
+        return nil, nil
+    end
+    return x + o.x, o.z - y
+end
+
 function Points.HasMap(map)
     return counts[map] ~= nil
 end
@@ -101,9 +109,15 @@ function Points.ImageUri(name)
     return "pack://application:,,,/Core;component/Assets/BG3Atlas/" .. name .. ".png"
 end
 
+local spotted = 64
+
 function Points.IconUri(pt)
     local loot = pt.loot and #pt.loot > 0
-    return Points.ImageUri(ids[pt.id] .. (loot and "_loot" or ""))
+    local name = ids[pt.id]
+    if name == "hidden_stash" and ((pt.flags or 0) & spotted) ~= 0 then
+        name = "hidden_spot"
+    end
+    return Points.ImageUri(name .. (loot and "_loot" or ""))
 end
 
 function Points.SetOffstage(id, off)

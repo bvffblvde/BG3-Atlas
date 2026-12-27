@@ -10,14 +10,14 @@ local function cross(ax, ay, az, bx, by, bz)
     return ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
 end
 
-local function contains(b, x, y, z)
+local function contains(b, x, y, z, flat)
     local vx, vy, vz = x - b[3], y - b[4], z - b[5]
     local ux, uy, uz, w = -b[9], -b[10], -b[11], b[12]
     local tx, ty, tz = cross(ux, uy, uz, vx, vy, vz)
     tx, ty, tz = 2 * tx, 2 * ty, 2 * tz
     local cx, cy, cz = cross(ux, uy, uz, tx, ty, tz)
     local lx, ly, lz = vx + w * tx + cx, vy + w * ty + cy, vz + w * tz + cz
-    return math.abs(lx) <= b[6] and math.abs(ly) <= b[7] and math.abs(lz) <= b[8]
+    return math.abs(lx) <= b[6] and (flat or math.abs(ly) <= b[7]) and math.abs(lz) <= b[8]
 end
 
 function Submaps.Assign(map, x, y, z)
@@ -35,18 +35,27 @@ function Submaps.Assign(map, x, y, z)
     return nil, nil
 end
 
+local endless = 1000000000
 local known = {}
 for map, boxes in pairs(boxesByMap) do
     known[map] = {}
     for _, b in ipairs(boxes) do
         if b[1] ~= nil then
-            known[map][b[1]] = true
+            local house = known[map][b[1]] or { open = true, flat = true, boxes = {} }
+            known[map][b[1]] = house
+            house.boxes[#house.boxes + 1] = b
+            house.open = house.open and b[7] >= endless
+            house.flat = house.flat and b[2] == 0
         end
     end
 end
 
+local function house(map, building)
+    return building ~= nil and known[map] and known[map][building] or nil
+end
+
 function Submaps.Known(map, building)
-    return known[map] ~= nil and known[map][building] == true
+    return house(map, building) ~= nil
 end
 
 function Submaps.Key(map, submap, floor)
@@ -57,14 +66,49 @@ function Submaps.Key(map, submap, floor)
 end
 
 function Submaps.Keys(map, submap, floor)
-    if type(floor) ~= "table" then
-        return { Submaps.Key(map, submap, floor) }
-    end
     local out = {}
-    for _, f in ipairs(floor) do
+    local ground = false
+    for _, f in ipairs(type(floor) == "table" and floor or { floor or 0 }) do
         out[#out + 1] = Submaps.Key(map, submap, f)
+        ground = ground or f == 0
+    end
+    local h = house(map, submap)
+    if h and h.open and ground then
+        out[#out + 1] = Submaps.Key(map, nil, nil)
     end
     return out
+end
+
+function Submaps.View(map, building, floor)
+    local h = house(map, building)
+    if building == nil or h and h.open and h.flat then
+        return { key = Submaps.Key(map, nil, nil), surface = Submaps.Key(map, nil, nil), boxes = {} }
+    end
+    local view = { key = Submaps.Key(map, building, floor), boxes = {} }
+    if h then
+        view.surface = Submaps.Key(map, nil, nil)
+        for _, b in ipairs(h.boxes) do
+            if b[2] <= (floor or 0) then
+                view.boxes[#view.boxes + 1] = b
+            end
+        end
+    end
+    return view
+end
+
+function Submaps.Sees(view, keys, x, z)
+    if keys[view.key] then
+        return true
+    end
+    if not view.surface or not keys[view.surface] then
+        return false
+    end
+    for _, b in ipairs(view.boxes) do
+        if contains(b, x, 0, z, true) then
+            return false
+        end
+    end
+    return true
 end
 
 function Submaps.AreaBox(shown, x, y)

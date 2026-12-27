@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { categoryArt, categoryColors, fightArt, fightLook, type FightKind } from "../../mod/xaml/icons.ts";
+import { categoryArt, categoryColors, fightArt, fightLook, spotArt, type FightKind } from "../../mod/xaml/icons.ts";
 import { categoryRules, type CategoryId } from "../categories.ts";
 import { decodeBc7Dds, type Picture } from "./bc7.ts";
 import { ensureUnpacked, type ThemeSource } from "./themes.ts";
@@ -297,12 +297,12 @@ export function fightTextures(load: () => Picture = () => decodeBc7Dds(readFileS
   ]);
 }
 
-export function iconTextures(load: (id: CategoryId) => Picture = loadArt): IconTexture[] {
+export function iconTextures(load: (id: CategoryId) => Picture = loadArt, eye: () => Picture = () => decodeBc7Dds(readFileSync(ensureUnpacked(artFile(spotArt.file))))): IconTexture[] {
   const make = (name: string, image: Bitmap): IconTexture => ({ name, size: image.size, dds: ddsFile(image) });
-  return categoryRules.flatMap((r) => {
-    const icon = iconImage(r.id, iconSize, load(r.id));
-    return [make(r.id, icon), make(`${r.id}_loot`, lootImage(icon))];
-  });
+  const both = (name: string, icon: Bitmap) => [make(name, icon), make(`${name}_loot`, lootImage(icon))];
+  const spot = medallion("hidden_stash", iconSize);
+  placePicture(spot, eye(), spotArt.size, 41);
+  return [...categoryRules.flatMap((r) => both(r.id, iconImage(r.id, iconSize, load(r.id)))), ...both("hidden_spot", spot)];
 }
 
 export function checkRegistry(lsf: Buffer): void {

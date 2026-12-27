@@ -88,10 +88,10 @@ describe("Submaps.AreaBox", () => {
   });
 });
 
-function luaEval(expr: string): string {
+function luaEval(expr: string, boxes: string[] = []): string {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
-  const stub = `BG3Atlas = { Points = { Maps = {} } }\nExt = { Require = function() return {} end }\n`;
+  const stub = `BG3Atlas = { Points = { Maps = { "M" } } }\nExt = { Require = function() return { ${boxes.map((b) => `{${b}}`).join(",")} } end }\n`;
   const src = `${stub}${readFileSync(luaFile, "utf8")}\nlocal Submaps = BG3Atlas.Submaps\nreturn ${expr}`;
   if (lauxlib.luaL_loadstring(L, to_luastring(src)) !== lua.LUA_OK || lua.lua_pcall(L, 0, 1, 0) !== lua.LUA_OK) {
     throw new Error(to_jsstring(lua.lua_tostring(L, -1)));
@@ -104,5 +104,51 @@ describe("Submaps.Keys", () => {
     expect(luaEval('table.concat(Submaps.Keys("M", nil, nil), " ")')).toBe("M|surface");
     expect(luaEval('table.concat(Submaps.Keys("M", "Keep", 2), " ")')).toBe("M|Keep#2");
     expect(luaEval('table.concat(Submaps.Keys("M", "Keep", { 1, 2 }), " ")')).toBe("M|Keep#1 M|Keep#2");
+  });
+});
+
+const houses = [
+  "nil,0,0,0,0,900,1000000000,900,0,0,0,1,4",
+  '"Wreck",0,100,0,100,20,1000000000,20,0,0,0,1,1600',
+  '"Mill",0,300,0,300,20,1000000000,20,0,0,0,1,1600',
+  '"Mill",1,300,0,300,10,1000000000,10,0,0,0,1,400',
+  '"Cellar",0,500,0,500,30,4,30,0,0,0,1,3600',
+  '"Cellar",1,500,9,500,10,4,10,0,0,0,1,400',
+];
+
+describe("Submaps.View", () => {
+  const see = (building: string, floor: string, submap: string, at: string, x: number, z: number) =>
+    luaEval(`(function() local keys = {} for _, k in ipairs(Submaps.Keys("M", ${submap}, ${at})) do keys[k] = true end return tostring(Submaps.Sees(Submaps.View("M", ${building}, ${floor}), keys, ${x}, ${z})) end)()`, houses);
+
+  it("treats a place without walls and floors as part of the surface", () => {
+    expect(luaEval('Submaps.View("M", "Wreck", 0).key', houses)).toBe("M|surface");
+    expect(luaEval('Submaps.View("M", "Mill", 1).key', houses)).toBe("M|Mill#1");
+    expect(luaEval('Submaps.View("M", "Cellar", 0).key', houses)).toBe("M|Cellar#0");
+    expect(luaEval('Submaps.View("M", nil, nil).key', houses)).toBe("M|surface");
+    expect(see('"Wreck"', "0", "nil", "nil", 700, 700)).toBe("true");
+    expect(see("nil", "nil", '"Wreck"', "0", 100, 100)).toBe("true");
+  });
+
+  it("shows the ground floor of an open house from outside, the upper floor only from inside", () => {
+    expect(see("nil", "nil", '"Mill"', "0", 315, 300)).toBe("true");
+    expect(see("nil", "nil", '"Mill"', "{ 0, 1 }", 300, 300)).toBe("true");
+    expect(see("nil", "nil", '"Mill"', "1", 300, 300)).toBe("false");
+    expect(see('"Mill"', "1", '"Mill"', "1", 300, 300)).toBe("true");
+  });
+
+  it("keeps cellars and closed houses hidden from outside", () => {
+    expect(see("nil", "nil", '"Cellar"', "0", 500, 500)).toBe("false");
+  });
+
+  it("keeps the surface around a building in sight, but not what lies under its floors", () => {
+    expect(see('"Cellar"', "0", "nil", "nil", 700, 700)).toBe("true");
+    expect(see('"Cellar"', "0", "nil", "nil", 520, 500)).toBe("false");
+    expect(see('"Cellar"', "0", '"Wreck"', "0", 100, 100)).toBe("true");
+    expect(see('"Mill"', "1", '"Mill"', "0", 315, 300)).toBe("false");
+    expect(see('"Cellar"', "0", '"Cellar"', "1", 500, 500)).toBe("false");
+  });
+
+  it("shows nothing else in a building the mod does not know", () => {
+    expect(see('"Crypt"', "0", "nil", "nil", 700, 700)).toBe("false");
   });
 });
