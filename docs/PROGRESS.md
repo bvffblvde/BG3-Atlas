@@ -385,7 +385,7 @@ Third session, batch check in Act 3 (Lower City save) and Act 2, whole levels co
 - Verified in game with the mouse: all panel buttons, three sizes, legend, three map styles, explored only and everywhere, three found modes, fights on and off, search, hover cards, marking with `F` and the refresh of the card, minimap, Nautiloid, beach, Emerald Grove. 75 fps.
 - Pictures for the mod page: `Ext.Loca.UpdateTranslatedString` puts English texts into a running Russian game, only in memory.
 - Once in about 20 map openings the map came up without the panel, right after a dialogue was stopped from the console and the party teleported. Reopening the map brought it back and it could not be repeated (17 more tries). Cause unknown. The log now says `map open without the panel` with the reason (`no widget` or `empty`) when it lasts 2 s.
-- README pictures (`tools/media.ts`) still show the old vector icons: the new medallions hold Larian art, which does not go into git.
+- README pictures show the new medallions: finished covers and screenshots in `.github/assets/` are the one place where game art may go into git (decided by the maintainer 2026-12-27). They are 1600 px copies of the 1.3.0 mod page pictures. `tools/media.ts` now only writes the logo.
 
 ## Gamepad and split screen run (2026-12-27)
 

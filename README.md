@@ -32,7 +32,7 @@ English · [Українська](./README.uk.md)
 
 <br/>
 
-<img src="./.github/assets/cover.png" alt="BG3 Atlas icons on a map with one point highlighted" width="900" />
+<img src="./.github/assets/cover.jpg" alt="BG3 Atlas on the in-game map with its category icons" width="900" />
 
 </div>
 
@@ -44,7 +44,7 @@ Map sites are great until you alt-tab for the hundredth time. BG3 Atlas puts the
 
 - 🗺️ **On the real map.** Icons on the journal map and the minimap, sized like the game's markers and pinned while you zoom and pan.
 - 🌫️ **Respects the fog of war.** Icons stay hidden until you explore the area, one click or `LB` shows everything.
-- 🧭 **21 categories.** Turn each on or off, or show and hide all at once. Found / total counter per category.
+- 🧭 **22 categories.** Turn each on or off, or show and hide all at once. Found / total counter per category.
 - ✅ **Found tracking.** Looted containers, picked up items and defeated bosses are marked automatically. Mark or unmark any point yourself.
 - 🔎 **Search.** Find a point by name in English or Russian.
 - 🏰 **Sub maps.** Inside buildings, caves, the Underdark, Grymforge and the crypt you see only that place and floor.
@@ -53,14 +53,23 @@ Map sites are great until you alt-tab for the hundredth time. BG3 Atlas puts the
 
 ## 🎬 See it in action
 
-<img src="./.github/assets/legend.png" alt="Atlas categories with their icons" width="900" />
+<img src="./.github/assets/categories.jpg" alt="Atlas categories with their icons" width="900" />
 
-In-game screenshots are coming with the first release.
+<table>
+<tr>
+<td width="50%"><img src="./.github/assets/map-styles.jpg" alt="Three map styles" /></td>
+<td width="50%"><img src="./.github/assets/minimap.jpg" alt="Atlas icons on the minimap" /></td>
+</tr>
+<tr>
+<td width="50%"><img src="./.github/assets/gamepad-panel.jpg" alt="The Atlas panel on the gamepad map page" /></td>
+<td width="50%"><img src="./.github/assets/fights.jpg" alt="Fight areas on the map" /></td>
+</tr>
+</table>
 
 ## 🧩 Features
 
 **Categories**
-- Loot: `Chests` `Barrels and crates` `Remains` `Unique weapons` `Unique armour` `Accessories` `Scrolls` `Books and notes` `Keys` `Ingredients` `Valuables` `Notable items`
+- Loot: `Chests` `Barrels and crates` `Remains` `Fallen` `Unique weapons` `Unique armour` `Accessories` `Scrolls` `Books and notes` `Keys` `Ingredients` `Valuables` `Notable items`
 - World: `Traps` `Hidden stashes` `Levers and buttons` `Locked doors` `Waypoints`
 - Characters: `Traders` `Quest characters` `Bosses` `Talking animals`
 
@@ -149,7 +158,7 @@ npm run build      # build dist/BG3Atlas.pak
 ```bash
 npm test               # Vitest unit tests (tooling and Lua logic)
 npm run install-mod    # copy the pak into the game's Mods folder, keeps your mod order
-npx tsx tools/media.ts # regenerate README images from the mod's icons
+npx tsx tools/media.ts # regenerate the logo
 ```
 
 Unpacked game files, built paks and generated data never go into git.
@@ -227,7 +236,7 @@ If BG3 Atlas saves you an alt-tab or two, **give it a star**. It really helps th
 
 [MIT](./LICENSE) © bvffblvde
 
-<sub>BG3 Atlas is a fan made mod and is not affiliated with or endorsed by Larian Studios. Baldur's Gate 3 and all game content belong to their owners. This repository contains no game files. Not affiliated with Map Genie.</sub>
+<sub>BG3 Atlas is a fan made mod and is not affiliated with or endorsed by Larian Studios. Baldur's Gate 3 and all game content belong to their owners. This repository contains no game files; the pictures above show the game and its art, which belong to Larian Studios. Not affiliated with Map Genie.</sub>
 
 <div align="center">
 <sub>Built with ☕ in Kharkiv, Ukraine 🇺🇦</sub>

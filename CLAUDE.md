@@ -11,7 +11,7 @@ Full specification: `docs/SPEC.md`. Read it before any task. Track the current s
 - All commits and pushes go straight to `main`. Do not create branches, pull requests or worktrees.
 - Commit after each finished step. Messages are short, in English, in the imperative mood: `Add map layer prototype`.
 - The repository is MIT licensed and intended to be public. Do not change its visibility, publish releases, upload builds or post anywhere without a direct request from the maintainer.
-- Unpacked game files, Larian assets and built paks never go into git: `work/`, `dist/`, `*.pak` are in `.gitignore`.
+- Unpacked game files, Larian assets and built paks never go into git: `work/`, `dist/`, `*.pak` are in `.gitignore`. The one exception: finished pictures for the README in `.github/assets/` (screenshots and covers) may show game art. Separate icons and textures may not.
 - Never commit secrets, tokens, personal paths or personal data.
 
 ### Code
