@@ -371,3 +371,20 @@ Third session, batch check in Act 3 (Lower City save) and Act 2, whole levels co
 - Verified in game with the final build, icons more than 5 m away from their object: Act 1 none of 828, Act 2 none, Act 3 one (Map of Murder, 9 m). The repair removed 4 marks in the Act 1 save and 43 in the Act 3 save. A pressure plate, a trap button and three trapped chests marked themselves (one opened, two were destroyed by their own trap). A fourth, locked chest did not react to the console at all, so nothing was marked there. Two keys carried by people stayed unmarked while the player stood next to them. No new errors in the log.
 - Still to check by playing: disarming a trap, gamepad and split screen with the new icons.
 - Open: 35 points of `WLD_Hag_C_Evil` stand 1500 m away while the illusion of the tea house is up; dense barrels can cover the icon of a trader.
+
+## Panel in the style of the game, fights that go away, full live run (2026-12-27)
+
+- The panel is dressed in pictures the game ships (`panelArt` in `tools/lib/panelxaml.ts`): the frame of the mod check dialog, the small brown button with its lit version, the divider of the waypoint pane, journal list rows. They are referenced by pack URI, nothing of Larian is copied for it. The panel is 740 wide (was 680) and 750 high, at normal size it covers three rows of the vanilla legend, the same as before. The mouse hint is one line now.
+- The hover card uses the frame of the context menu (`LSNineSliceImage`, slices 42).
+- Fights: crossed swords on a medallion and a ring with a glow, red for hostile groups, grey for groups that only fight when provoked (`fightTextures` in `tools/lib/icontexture.ts`).
+- Fights hide by themselves (`Server/Fights.lua`): the server looks at every member. A fight is over when nobody is there any more (dead, gone from the spot by more than 40 m, on another level, in the party, or taken off stage after having been there). A fight whose members are not on stage yet is shown at 45 percent with "appears during the story". The check takes 1 to 9 ms every 6 s for Act 1.
+- `Ext.Require` works only while the mod loads. Called from a net listener it fails with "called without a mod", so server data is read at load.
+- Search looked through all maps and cut the list at 80, so matches on the open map could be missing while the counter said 80/329. It now counts and rings only what the open map shows, up to 300.
+- Data: `CRA_` is the prefix of the crash site, not of crafting, so chests and pods of the beach are no longer ingredients. Leftovers named "Object" or "%%%" are dropped. Two captives of the Nautiloid are no longer a fight. 12554 to 12545 points, 292 to 291 fights.
+- Points of indoor maps carry their height. When the point is 4 m or more above or below the player the card says so (Nautiloid: Commander Zhalk stands on the helm above the third room, the game draws both on one floor).
+- New strings for the translator: `above`, `below`, and a shorter `mouseHint` (pt-BR written by us, unverified).
+- Verified in game with the mouse: all panel buttons, three sizes, legend, three map styles, explored only and everywhere, three found modes, fights on and off, search, hover cards, marking with `F` and the refresh of the card, minimap, Nautiloid, beach, Emerald Grove. 75 fps.
+- Pictures for the mod page: `Ext.Loca.UpdateTranslatedString` puts English texts into a running Russian game, only in memory.
+- Once in about 20 map openings the map came up without the panel, right after a dialogue was stopped from the console and the party teleported. Reopening the map brought it back and it could not be repeated (17 more tries). Cause unknown. The log now says `map open without the panel` with the reason (`no widget` or `empty`) when it lasts 2 s.
+- README pictures (`tools/media.ts`) still show the old vector icons: the new medallions hold Larian art, which does not go into git.
+- Still to check by playing: gamepad and split screen with the new panel, disarming a trap.

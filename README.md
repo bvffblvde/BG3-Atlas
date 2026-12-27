@@ -72,6 +72,8 @@ Barrels, crates and remains are off by default: there are thousands of them. Not
 - Found points are dimmed, or hidden with "Hide found"
 - Panel size: normal, large or larger, icon labels grow with it
 - Hide the game's map legend; the larger panel sizes hide it by themselves
+- Fight areas with the enemies in them: a ring goes away once the fight is over and stays faint until the story brings the enemies
+- Points far above or below you say so in the card
 - Waypoints use their real names ("Roadside Cliffs", "Last Light Inn", "Grey Harbour Docks")
 
 **Coverage**
