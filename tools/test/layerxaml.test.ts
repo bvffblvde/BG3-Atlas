@@ -63,6 +63,16 @@ describe("layerXaml", () => {
     }
   });
 
+  it("draws people over things and barrels at the very bottom", () => {
+    for (const kind of ["Cat", "Found"]) {
+      const at = (id: string) => xaml.indexOf(`x:Name="BG3A_${kind}_${id}"`);
+      for (const person of ["trader", "boss", "quest_npc", "animal", "waypoint"]) {
+        for (const thing of ["container", "remains", "chest", "book", "ingredient", "trap", "locked_door"]) expect(at(person)).toBeGreaterThan(at(thing));
+      }
+      for (const id of ids.filter((i) => i !== "container")) expect(at(id)).toBeGreaterThan(at("container"));
+    }
+  });
+
   it("names no image of ours, the game reads the theme before it knows the images of the mod", () => {
     expect(xaml).not.toContain("Assets/BG3Atlas");
   });

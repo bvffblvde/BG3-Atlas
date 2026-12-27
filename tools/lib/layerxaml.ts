@@ -124,6 +124,7 @@ function searchControl(): string {
 }
 
 export function layerXaml(): string {
+  const bottomUp = categoryRules.map((r) => r.id).reverse();
   return [
     `${pad(28)}<Grid x:Name="BG3A_Layer" Panel.ZIndex="{Binding LayerZ}" Width="{Binding ElementName=MapImage,Path=ActualWidth}" Height="{Binding ElementName=MapImage,Path=ActualHeight}">`,
     `${pad(32)}<Grid.RenderTransform>`,
@@ -133,8 +134,8 @@ export function layerXaml(): string {
     `${pad(32)}</Grid.RenderTransform>`,
     areasControl("other"),
     areasControl("hostile"),
-    ...categoryRules.map((r) => pointsControl(r.id, "Found")),
-    ...categoryRules.map((r) => pointsControl(r.id, "Cat")),
+    ...bottomUp.map((id) => pointsControl(id, "Found")),
+    ...bottomUp.map((id) => pointsControl(id, "Cat")),
     searchControl(),
     `${pad(28)}</Grid>`,
     "",
