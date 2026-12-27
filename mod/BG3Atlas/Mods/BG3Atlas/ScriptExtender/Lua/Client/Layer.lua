@@ -156,11 +156,7 @@ local lastRegionScan = -100000
 local subregion = nil
 
 local function insideSubregion(pt)
-    if not subregion then
-        return true
-    end
-    local dx, dy = pt.x - subregion.x, pt.y - subregion.y
-    return dx * dx + dy * dy <= subregion.r2
+    return BG3Atlas.Submaps.InArea(subregion, pt.x, pt.y)
 end
 
 local function inView(pt)
@@ -746,6 +742,24 @@ local function scanRegions(found)
     return nil, nil
 end
 
+local function pair(data, key)
+    local a, b = vecParts(P.Get(data, key))
+    if type(a) == "number" and type(b) == "number" then
+        return { a, b }
+    end
+    return nil
+end
+
+local function shownPart(data)
+    return {
+        world = pair(data, "WorldSize"),
+        ai = pair(data, "AiWorldSize"),
+        offset = pair(data, "AiWorldOffset"),
+        min = pair(data, "ShroudSubregionMin"),
+        max = pair(data, "ShroudSubregionMax"),
+    }
+end
+
 local function updateSubregion(found)
     if not currentMap then
         return
@@ -761,19 +775,16 @@ local function updateSubregion(found)
                 local lx, ly = Points.ToLocal(currentMap, cx, cz)
                 if lx then
                     local r = radius + 2
-                    next = { x = lx, y = ly, r2 = r * r }
+                    next = { x = lx, y = ly, r2 = r * r, box = BG3Atlas.Submaps.AreaBox(shownPart(data), lx, ly) }
                 end
             end
-            local changed = (next == nil) ~= (subregion == nil)
-            if next and subregion then
-                changed = math.abs(next.x - subregion.x) > 1 or math.abs(next.y - subregion.y) > 1 or math.abs(next.r2 - subregion.r2) > 4
-            end
+            local changed = not BG3Atlas.Submaps.SameArea(next, subregion)
             districtHolds[labelPid] = districtHolds[labelPid] or {}
             local hold = BG3Atlas.Guard.Hold(districtHolds[labelPid], next == nil and subregion ~= nil, Ext.Timer.MonotonicTime(), Layer.DistrictHoldMs)
             if changed and not (hold and not rebuild) then
                 subregion = next
                 rebuild = true
-                P.Log("subregion " .. (next and string.format("%.1f %.1f r=%.1f", cx, cz, radius) or "none"))
+                P.Log("subregion " .. (next and string.format("%.1f %.1f r=%.1f ", cx, cz, radius) .. (next.box and string.format("box %.0fx%.0f", next.box.x2 - next.box.x1, next.box.y2 - next.box.y1) or "no box") or "none"))
             end
             return
         end

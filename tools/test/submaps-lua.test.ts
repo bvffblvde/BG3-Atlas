@@ -49,6 +49,40 @@ describe("Submaps.lua", () => {
   });
 });
 
+describe("Submaps.AreaBox", () => {
+  const crypt = "{ world = { 1675, 1675 }, ai = { 2115.5, 1218 }, offset = { -154.75, -29.5 }, min = { 0.64258378744125, 0.14481811225414 }, max = { 0.68233788013458, 0.25089359283447 } }";
+  const show = (x: number, y: number, data = crypt) => luaEval(`(function() local b = Submaps.AreaBox(${data}, ${x}, ${y}) if not b then return "nil" end return string.format("%.0f %.0f %.0f %.0f", b.x1, b.y1, b.x2, b.y2) end)()`);
+
+  it("turns the part of the map the game leaves visible into map coordinates", () => {
+    expect(show(1026.44, 1235.01)).toBe("984 1170 1068 1300");
+  });
+
+  it("gives nothing when the numbers do not fit the centre the game names or are missing", () => {
+    expect(show(900, 1235)).toBe("nil");
+    expect(show(1026.44, 1235.01, "{ world = { 1675, 1675 } }")).toBe("nil");
+  });
+
+  it("keeps points of a neighbour out even inside the circle", () => {
+    const inside = (x: number, y: number, area: string) => luaEval(`tostring(Submaps.InArea(${area}, ${x}, ${y}))`);
+    const boxed = "{ x = 0, y = 0, r2 = 10000, box = { x1 = -50, y1 = -80, x2 = 50, y2 = 80 } }";
+    expect(inside(40, 70, boxed)).toBe("true");
+    expect(inside(60, 0, boxed)).toBe("false");
+    expect(inside(60, 0, "{ x = 0, y = 0, r2 = 10000 }")).toBe("true");
+    expect(inside(101, 0, "{ x = 0, y = 0, r2 = 10000 }")).toBe("false");
+    expect(inside(900, 900, "nil")).toBe("true");
+  });
+
+  it("notices when the area changes", () => {
+    const same = (a: string, b: string) => luaEval(`tostring(Submaps.SameArea(${a}, ${b}))`);
+    const a = "{ x = 0, y = 0, r2 = 100, box = { x1 = 0, y1 = 0, x2 = 5, y2 = 5 } }";
+    expect(same("nil", "nil")).toBe("true");
+    expect(same(a, "nil")).toBe("false");
+    expect(same(a, "{ x = 0.5, y = 0, r2 = 101, box = { x1 = 0.5, y1 = 0, x2 = 5, y2 = 5 } }")).toBe("true");
+    expect(same(a, "{ x = 0, y = 0, r2 = 100 }")).toBe("false");
+    expect(same(a, "{ x = 0, y = 0, r2 = 100, box = { x1 = 0, y1 = 0, x2 = 9, y2 = 5 } }")).toBe("false");
+  });
+});
+
 function luaEval(expr: string): string {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);

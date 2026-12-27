@@ -66,3 +66,54 @@ function Submaps.Keys(map, submap, floor)
     end
     return out
 end
+
+Submaps.CentreTolerance = 3
+
+function Submaps.AreaBox(shown, x, y)
+    local world, ai, offset, low, high = shown.world, shown.ai, shown.offset, shown.min, shown.max
+    if not (world and ai and offset and low and high) then
+        return nil
+    end
+    local left = (world[1] - ai[1]) / 2 + offset[1]
+    local top = (world[2] - ai[2]) / 2 - offset[2]
+    local box = {
+        x1 = left + low[1] * ai[1],
+        x2 = left + high[1] * ai[1],
+        y1 = top + (1 - high[2]) * ai[2],
+        y2 = top + (1 - low[2]) * ai[2],
+    }
+    if math.abs((box.x1 + box.x2) / 2 - x) > Submaps.CentreTolerance or math.abs((box.y1 + box.y2) / 2 - y) > Submaps.CentreTolerance then
+        return nil
+    end
+    return box
+end
+
+function Submaps.InArea(area, x, y)
+    if not area then
+        return true
+    end
+    local box = area.box
+    if box then
+        return x >= box.x1 and x <= box.x2 and y >= box.y1 and y <= box.y2
+    end
+    local dx, dy = x - area.x, y - area.y
+    return dx * dx + dy * dy <= area.r2
+end
+
+local function near(a, b, slack)
+    return math.abs(a - b) <= slack
+end
+
+function Submaps.SameArea(a, b)
+    if not a or not b then
+        return a == b
+    end
+    if not near(a.x, b.x, 1) or not near(a.y, b.y, 1) or not near(a.r2, b.r2, 4) then
+        return false
+    end
+    local p, q = a.box, b.box
+    if not p or not q then
+        return p == q
+    end
+    return near(p.x1, q.x1, 1) and near(p.x2, q.x2, 1) and near(p.y1, q.y1, 1) and near(p.y2, q.y2, 1)
+end
