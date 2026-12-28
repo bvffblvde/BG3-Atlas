@@ -81,7 +81,22 @@ describe("loadSubmaps", () => {
 <children><node id="Transform"><attribute id="Position" type="fvec3" value="-79.46 33.78 -86.85" /><attribute id="RotationQuat" type="fvec4" value="0 0 0 1" /><attribute id="Scale" type="float" value="1" /></node></children>
 </node></children></node></region></save>`,
   );
+  const floorTrigger = (id: string, building: string, floor: number, pos: string) => `<node id="GameObjects">
+<attribute id="BuildingUUID" type="FixedString" value="${building}" /><attribute id="Extents" type="fvec3" value="6 3 4" /><attribute id="Floor" type="int32" value="${floor}" /><attribute id="MapKey" type="FixedString" value="${id}" />
+<children><node id="Transform"><attribute id="Position" type="fvec3" value="${pos}" /><attribute id="RotationQuat" type="fvec4" value="0 0 0 1" /><attribute id="Scale" type="float" value="1" /></node></children></node>`;
+  put(
+    root,
+    "Mods/Gustav/Levels/WLD_Village_B/Triggers/_merged.lsx",
+    `<save><region id="Templates"><node id="Templates"><children>${floorTrigger("a0", "Mill", 0, "10 20 30")}${floorTrigger("a1", "Mill", 1, "10 26 30")}${floorTrigger("b0", "Mill", 0, "300 5 30")}${floorTrigger("c0", "Shed", 0, "900 5 900")}</children></node></region></save>`,
+  );
+  put(root, "Mods/Gustav/Levels/BGH_Inn_A/Triggers/_merged.lsx", `<save><region id="Templates"><node id="Templates"><children>${floorTrigger("inn0", "Inn", 0, "50 5 50")}</children></node></region></save>`);
+  put(root, "Mods/GustavDev/Levels/WLD_Main_A/WorldMap/i0.lsx", meta("inn0", "Inn", 0, 2050, 50, 12, 8));
+  put(root, "Mods/GustavDev/Levels/WLD_Main_A/WorldMap/m0.lsx", meta("game-made-0", "Mill", 0, 1010, 30, 12, 8));
+  put(root, "Mods/GustavDev/Levels/WLD_Main_A/WorldMap/m1.lsx", meta("game-made-1", "Mill", 1, 1010, 30, 12, 8));
+  put(root, "Mods/GustavDev/Levels/WLD_Main_A/WorldMap/s0.lsx", meta("game-made-2", "Shed", 0, 1500, 30, 12, 8));
   const subs = loadSubmaps(root, [
+    { level: "BGH_Inn_A", placement: { pos: [2000, 0, 0], rot: [0, 0, 0, 1], scale: 1 } },
+    { level: "WLD_Village_B", placement: { pos: [1000, 0, 0], rot: [0, 0, 0, 1], scale: 1 } },
     { level: "WLD_Main_A", placement: identity },
     { level: "WLD_Under_C", placement: { pos: [41.83, 0, -196.85], rot: [0, 0, 0, 1], scale: 1 } },
   ]);
@@ -101,6 +116,25 @@ describe("loadSubmaps", () => {
     expect(f.half[2]).toBe(30);
     expect(f.half[1]).toBe(Infinity);
     expect(f.building).toBe(null);
+  });
+
+  it("finds the height of a room whose trigger the game renames when it places the level", () => {
+    const [ground, attic] = ["game-made-0", "game-made-1"].map((id) => subs.find((s) => s.trigger === id)!);
+    expect([ground.building, ground.floor, ground.center, ground.half]).toEqual(["Mill", 0, [1010, 20, 30], [6, 3, 4]]);
+    expect([attic.floor, attic.center[1]]).toEqual([1, 26]);
+    expect([ground.placed, attic.placed]).toEqual([true, true]);
+    expect(subs.find((s) => s.trigger === "u3")!.placed).toBeUndefined();
+  });
+
+  it("counts the houses of the city as standing on the surface", () => {
+    const inn = subs.find((s) => s.trigger === "inn0")!;
+    expect([inn.placed, inn.center, inn.half[1]]).toEqual([true, [2050, 5, 50], 3]);
+  });
+
+  it("keeps the unlimited height when no room of that house is near", () => {
+    const shed = subs.find((s) => s.trigger === "game-made-2")!;
+    expect(shed.half[1]).toBe(Infinity);
+    expect(shed.placed).toBe(true);
   });
 
   it("turns a polygon trigger into a box around its points with the trigger height above its base", () => {

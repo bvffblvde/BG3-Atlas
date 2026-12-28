@@ -59,7 +59,7 @@ function finite(v: number): string {
 export function submapsLua(submaps: Submap[]): string {
   const rows = submaps.map((s) => {
     const fields = [s.building === null ? "nil" : luaString(s.building), String(s.floor), ...s.center, ...s.half, ...s.rot, s.area].map((v) => (typeof v === "number" ? finite(v) : v));
-    return `{${fields.join(",")}}`;
+    return `{${fields.join(",")}${s.placed ? ",true" : ""}}`;
   });
   return `return {\n${rows.join(",\n")}\n}\n`;
 }

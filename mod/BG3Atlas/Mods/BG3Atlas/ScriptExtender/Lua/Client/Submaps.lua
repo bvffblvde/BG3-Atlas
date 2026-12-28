@@ -44,7 +44,7 @@ for map, boxes in pairs(boxesByMap) do
             local house = known[map][b[1]] or { open = true, flat = true, boxes = {} }
             known[map][b[1]] = house
             house.boxes[#house.boxes + 1] = b
-            house.open = house.open and b[7] >= endless
+            house.open = house.open and (b[14] == true or b[7] >= endless)
             house.flat = house.flat and b[2] == 0
         end
     end
