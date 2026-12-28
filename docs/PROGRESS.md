@@ -482,4 +482,15 @@ The prototype is not part of the mod in git.
 
 - A "Craft" filter lists the 17 pieces of gear that are made, with the steps and the places of all parts. The button on the card goes to the next part each time.
 - A place outside the current area of the map is not shown on it. The card and the list name the location instead ("Other location: Grymforge"), the button comes once the party is there. This holds for the whole collection.
-- Checked: third act save (4 of 17 owned, the Adamantine Scale Mail among them), first act save from the surface and from Grymforge. Unverified: the gamepad window with the new texts, the parts of Dammon and of the second act on the map.
+- Checked: third act save (4 of 17 owned, the Adamantine Scale Mail among them), first act save from the surface and from Grymforge. Unverified: the parts of Dammon and of the second act on the map.
+
+## Prototype of the collection: item types and order (2026-12-28, verified in game with a mouse, one pad and two pads)
+
+- A row of slot pictures filters by type: all, one-handed, two-handed, ranged, shields, helmets, armour, cloaks, gloves, boots, amulets, rings, instruments. It sits in the "Items" tab and in the collection. Types without items in the current act are dimmed and skipped.
+- Order: rarest first or nearest first. With nearest first the cells show the distance, places outside the current area come last with their location.
+- Pad: LB and RB switch the type from anywhere in the window, the D-pad and the left stick move and repeat while held, X changes the order, Y hides found items. The pad panel has a "Collection" button in place of "Fights" for now.
+- `ControllerAxisInput` cannot be prevented (`CanPreventAction` is false for sticks and triggers), so RT always opens the radial menu of the game. The collection closes when RT is pressed. LT and RT cannot be used inside a window.
+- Buttons in a list have to be updated in place. When Lua clears and refills the collection of a list, the button under the cursor is a new element and the next click is lost until the mouse moves.
+- The split screen window shows three rows of five, the full window four rows of six, nothing is cut.
+- Open: one crash of the game right after both pads were unplugged in split screen and the mouse was clicked (access violation inside `bg3_dx11.exe`, a call into freed memory, no Lua error). Two repeats of the same steps did not crash. It looks like the crash of 2026-11-18 when switching from pad to mouse. Cause unknown.
+- Open: the map cursor stays under the window, so a map tooltip can show above it on the pad. "Sword of Chaos" is listed twice.

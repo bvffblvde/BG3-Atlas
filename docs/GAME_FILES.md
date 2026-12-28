@@ -104,3 +104,9 @@ Localization: base files `Localization/English/english.loca` (`English.pak`) and
 - `SCL_Main_A` keeps story items in a store room (map z below about -1380): the Flawed Helldusk set, both spears of Shadowheart, Khalid's Gift. Their placed position is not where the player gets them.
 - Location names: `DB_Subregion(trigger, key, crime, priority)` in the story goals, the shape of the trigger in `Triggers/_merged.lsx`, the text of the key in `Mods/Gustav*/Localization/*Subregions.lsf`. The smallest shape around a point gives the same name the game shows.
 - The game map does not scroll past the area the player is in or has seen.
+
+## Slot pictures and pad buttons
+
+- Pictures of the equipment slots: `Public/Game/GUI/Assets/CharacterPanel_c/c_slot_*` (164x164, no shield) and `CharacterPanel/EquipSlots/EQ_*` (100x100, framed). White glyphs of weapons, armour and the shield: `Shared/ProficiencyIcons/ico_proficiency_*` (60x60).
+- `noesis:Element.BlendingMode="Additive"` works on an `Image` and brightens the dark slot pictures.
+- A fixed pad button without an input event: an `Image` with the style `ButtonHint.ImageSwitcher.XBox` and `Tag` set to `LeftShoulder`, `ButtonA` and so on. Switch the style to `.PS5` or `.Switch` by `DataContext.Data.ControllerType` of the `ls:UIWidget` (`Library/ControllerHints.xaml`). PlayStation and Switch pictures are unverified in game.
