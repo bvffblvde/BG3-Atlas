@@ -59,7 +59,7 @@ describe("injectWorldMapLayer", () => {
   it("binds the grid opacity to the Atlas layer so the grid can be hidden", () => {
     const gridTheme = theme.replace('                            <Grid x:Name="Shroud">', '                            <ItemsControl x:Name="ShroudedRooms"/>\r\n                            <Grid x:Name="Shroud" GridOpacity="0.20">');
     const out = injectWorldMapLayer(gridTheme, snippet);
-    expect(out).toContain('GridOpacity="{Binding DataContext.GridOpacity, ElementName=BG3A_Layer, FallbackValue=0.20}"');
+    expect(out).toContain('GridOpacity="{Binding DataContext.GridOpacity, ElementName=BG3A_Layer, FallbackValue=0}"');
     expect(out).not.toContain('GridOpacity="0.20"');
   });
 
@@ -83,7 +83,7 @@ describe("injectWorldMapLayer", () => {
       const out = patchTheme(theme);
       expect(out.split(layerMarker).length).toBe(2);
       expect(out.indexOf(layerMarker)).toBeLessThan(out.indexOf('x:Name="ShroudedRooms"'));
-      expect(out).toContain("ElementName=BG3A_Layer, FallbackValue=0.20}");
+      expect(out).toContain("ElementName=BG3A_Layer, FallbackValue=0}");
       expect(out.split("DataContext.ShroudOpacity").length).toBe(2);
       for (const name of ["ShroudedRooms", "SemiShroudedRooms", "Shroud"]) {
         expect(out).toMatch(new RegExp(`x:Name="${name}" IsHitTestVisible="False"`));
