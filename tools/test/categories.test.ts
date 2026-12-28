@@ -265,3 +265,76 @@ describe("fallen", () => {
     expect(categorize(input({ templateNames: ["Skeleton_Corpse_A"], attrs: { InventoryType: "2" }, inventory: ["X"] }))).toBe("remains");
   });
 });
+
+describe("second round of player reports", () => {
+  const box = { InventoryType: "4" };
+
+  it("does not call a chest in plain sight hidden because its own name says stash", () => {
+    for (const [name, tpl] of [
+      ["S_DEN_HideoutKidStash", "CONT_GEN_Chest_Common_A_small_A"],
+      ["S_DEN_DruidsLootDistributionStash", "CONT_GEN_Chest_Heavy_A"],
+      ["S_FOR_SeluneStash_Chest", "CONT_GEN_Chest_Jewel_A_Small_A"],
+    ]) {
+      const i = input({ name, templateNames: [tpl, "BASE_CONT"], attrs: box, inventory: ["X"] });
+      expect(categorize(i)).toBe("chest");
+      expect(flags(i)).toEqual([]);
+    }
+    const pouch = input({ name: "S_DEN_Thieflings_Stash_Pouch", templateNames: ["CONT_GEN_Pouch_Leather_A", "BASE_CONT"], attrs: box, inventory: ["X"] });
+    expect(categorize(pouch)).toBe("container");
+  });
+
+  it("keeps stashes that are hidden by their template or by a clear name", () => {
+    expect(categorize(input({ name: "CONT_GEN_Stash_Hunter_A_009", templateNames: ["CONT_GEN_Stash_Hunter_A", "BASE_CONT"], attrs: box }))).toBe("hidden_stash");
+    expect(categorize(input({ name: "S_UND_LoneDuergar_SecretStash", templateNames: ["CONT_GEN_Burlap_Sack_D", "BASE_CONT"], attrs: box }))).toBe("hidden_stash");
+    expect(categorize(input({ name: "S_UND_HiddenStash_Bag", templateNames: ["CONT_Bag_A", "BASE_CONT"], attrs: box }))).toBe("hidden_stash");
+  });
+
+  it("takes a chest made for digging as buried, not as one to notice", () => {
+    const i = input({ name: "S_FOR_SchoolOgres_Stash_Crate", templateNames: ["CONT_GEN_Chest_Common_A_Digging", "CONT_GEN_Chest_Common_A", "BASE_CONT"], attrs: box, inventory: ["X"] });
+    expect(categorize(i)).toBe("hidden_stash");
+    expect(flags(i)).toEqual(["hidden"]);
+  });
+
+  it.each([
+    ["S_FOR_ZhentCache", "DOOR_GEN_Hideout_Tiefling_Granite_A", "BASE_DOOR_INDESTRUCTIBLE"],
+    ["S_CountingHouse_RooftopCache_000", "DEC_Dungeon_Marble_Tile_D_Interactable", "BASE_DEC_Small"],
+    ["S_LOW_HhuneMausoleum_Tile_000", "DEC_Dungeon_Marble_Tile_D_Interactable", "BASE_DEC_Small"],
+    ["S_LOW_Sewers_SarinsStash", "BLD_GEN_Village_House_Brick_A_Dynamic", "BASE_BLD"],
+    ["S_LOW_RubbleContainer", "NAT_Rock_Granite_GravelPile_A_Dynamic", "BASE_DEC_Small"],
+    ["S_FOR_VillageHole", "NAT_Markings_Ground_Rock_D", "BASE_DEC_Medium"],
+    ["S_WYR_OpenHand_HoleWithDagger", "DEC_GEN_Rock_Hole_A_Dynamic", "BASE_DEC_Small"],
+  ])("finds the cache %s that is no container by type", (name, tpl, base) => {
+    const i = input({ name, templateNames: [tpl, base], contents: ["X"] });
+    expect(categorize(i)).toBe("hidden_stash");
+    expect(flags(i)).toEqual(["hidden", "spot"]);
+    expect(isInteresting(i)).toBe(true);
+  });
+
+  it("leaves out holes that lead somewhere, are empty or cannot be used", () => {
+    expect(categorize(input({ name: "S_SmallHole_001", templateNames: ["PUZ_GEN_TeleporterHole_Small_A", "BASE_PUZ"] }))).toBeNull();
+    expect(categorize(input({ name: "S_FOR_VillageHole", templateNames: ["NAT_Markings_Ground_Rock_D"] }))).toBeNull();
+    expect(categorize(input({ name: "S_UND_WormWall_Hole_000", templateNames: ["UND_BLD_Worm_Wall_Hole_Big_A_Interactable"], attrs: { IsInteractionDisabled: "True" }, contents: ["X"] }))).toBeNull();
+  });
+
+  it("takes a lootable sarcophagus lid for remains", () => {
+    expect(categorize(input({ name: "S_LOW_GorionTomb", templateNames: ["DEC_CEM_Tomb_B_Lid_A_Statue_Knight_A", "BASE_DEC_Medium_Immovable"], contents: ["X"] }))).toBe("remains");
+    expect(categorize(input({ templateNames: ["DEC_CEM_Tomb_B_Lid_A_Statue_Knight_A", "BASE_DEC_Medium_Immovable"] }))).toBeNull();
+  });
+
+  it("does not call lights and chests with the key mark keys", () => {
+    expect(categorize(input({ templateNames: ["LTS_GEN_Spider_Eggs_Hanging_B", "LTS_GEN_Spider_Eggs_Hanging_A", "BASE_LIGHT_HANGING", "BASE_LIGHT"], attrs: { IsKey: "True" } }))).toBeNull();
+    expect(categorize(input({ templateNames: ["CONT_GEN_Chest_Heavy_A", "BASE_CONT"], attrs: { IsKey: "True", InventoryType: "39" }, inventory: ["X"] }))).toBe("chest");
+  });
+
+  it("does not call parts and helpers of a trap traps", () => {
+    const named = (name: string, ...templateNames: string[]) => categorize(input({ name, templateNames }));
+    expect(named("S_PLA_ZhentDungeon_Traps_Chain1", "DEC_GEN_Chain_Metal_A_2m_A_Dynamic", "BASE_DEC_Small_Immovable")).toBeNull();
+    expect(named("S_CRE_PUZ_GlyphHelper_AvoidTraps_Hatchery_006", "Helper_Invisible_A", "BASE_HELP_Item")).toBeNull();
+    expect(named("PUZ_GEN_Trap_Portcullis_Gate_A_4H_B_001", "PUZ_GEN_Trap_Portcullis_Gate_A_4H_B", "BASE_PUZ")).toBeNull();
+    expect(named("S_Ramazith_LeverTrap_Security_TurretSpot_002", "TOOL_GEN_Arcane_Teleport_Platform_A", "BASE_LOOT")).toBeNull();
+    expect(named("S_PLA_ZhentDungeon_CorridorTrapLever", "PUZ_GEN_CONST_Lever_Wall_Stone_A", "BASE_PUZ_Lever")).toBe("lever");
+    expect(named("S_CHA_TrapRoom_Button", "PUZ_GEN_CONST_Button_C", "PUZ_GEN_Button_A")).toBe("lever");
+    expect(named("S_PLA_BanditCave_Trap_RollingBoulder", "PUZ_GEN_Rolling_Boulder_A", "BASE_PUZ")).toBe("trap");
+    expect(categorize(input({ name: "S_X", templateNames: ["Helper_Invisible_A"], attrs: { IsTrap: "True" } }))).toBe("trap");
+  });
+});

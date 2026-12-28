@@ -74,12 +74,17 @@ function isCharacter(i: CategoryInput): boolean {
   return i.kind === "character";
 }
 
-const buriedRe = /Burr?ied(Mound|Chest|Stash)/;
-const hiddenBoxRe = /Hidden|(?<!Gold_)Stash/;
+const buriedRe = /Burr?ied(Mound|Chest|Stash)|_Digging(_|$)/;
+const hiddenBoxRe = /Hidden|SecretStash/;
+const stashModelRe = /(?<!Gold_)Stash/;
+const cacheRe = /Cache|Stash|RubbleContainer|(?<!Teleporter)Hole(_|$|With)|Tile_D_Interactable/;
+const tombLidRe = /^DEC_CEM_Tomb_/;
+const lightRe = /^BASE_LIGHT/;
+const trapPartRe = /^Helper_|^BASE_HELP_|Lever|Button|_Chain_|_Ropes?_|Portcullis|Teleport_Platform/;
 const hiddenSwitchRe = /Hidden|Secret/;
 const mechanismRe = /(^|_)(PUZ|DOOR)_|Door|Lever|Button|Switch|Wall|Hatch|Entrance_/;
 const trapRe = /Trap/i;
-const disarmRe = /Disar?m|Toolkit/i;
+const disarmRe = /Disar?m|Toolkit|Untrapped/i;
 const plaqueRe = /_Plaque_/;
 const plateRe = /Pressure_?Plate/i;
 const smokepowderRe = /SmokepowderTrap/i;
@@ -119,13 +124,15 @@ function isTrapped(i: CategoryInput): boolean {
 
 function isTrapByName(i: CategoryInput): boolean {
   if (isTrue(i.attrs.IsKey) || isSpellScroll(i) || isNote(i)) return false;
+  if (i.templateNames.some((n) => trapPartRe.test(n))) return false;
   return anyName(i, trapRe) && !anyName(i, smokepowderRe) && !anyName(i, disarmRe) && !templateName(i, plaqueRe);
 }
 
 function isHidden(i: CategoryInput): boolean {
   if (i.templateNames.some((n) => /^BOOK_/.test(n)) && isNote(i)) return false;
   if (isTrue(i.attrs.SecretDoor) || anyName(i, buriedRe)) return true;
-  if (isContainer(i)) return anyName(i, hiddenBoxRe);
+  if (isCache(i)) return true;
+  if (isContainer(i)) return anyName(i, hiddenBoxRe) || templateName(i, stashModelRe);
   return anyName(i, hiddenSwitchRe) && anyName(i, mechanismRe) && !isTrue(i.attrs.IsKey);
 }
 
@@ -139,6 +146,19 @@ function isFood(i: CategoryInput): boolean {
 
 function isContainer(i: CategoryInput): boolean {
   return set(i.attrs.InventoryType) || anyName(i, /(^|_)CONT(_|$)/);
+}
+
+function isCache(i: CategoryInput): boolean {
+  return !isContainer(i) && hasLoot(i) && !isTrue(i.attrs.IsInteractionDisabled) && !isTrue(i.attrs.IsKey) && anyName(i, cacheRe);
+}
+
+function isTombLid(i: CategoryInput): boolean {
+  return !isContainer(i) && hasLoot(i) && i.templateNames.some((n) => tombLidRe.test(n));
+}
+
+function isKey(i: CategoryInput): boolean {
+  if (i.templateNames.some((n) => lightRe.test(n))) return false;
+  return (isTrue(i.attrs.IsKey) && !(isContainer(i) && hasLoot(i))) || anyName(i, keyRe);
 }
 
 const notableRe = /^(UNI|QUEST)_/i;
@@ -164,7 +184,7 @@ export const categoryRules: { id: CategoryId; test: (i: CategoryInput) => boolea
   { id: "hidden_stash", test: (i) => !isCharacter(i) && isHidden(i) },
   { id: "locked_door", test: (i) => !isCharacter(i) && anyName(i, /(^|_)DOOR_/) && isLocked(i) },
   { id: "lever", test: (i) => !isCharacter(i) && anyName(i, /(^|_)PUZ_/) && anyName(i, /Lever|Button|Switch|Pressure/i) },
-  { id: "key", test: (i) => !isCharacter(i) && (isTrue(i.attrs.IsKey) || anyName(i, keyRe)) },
+  { id: "key", test: (i) => !isCharacter(i) && isKey(i) },
   { id: "scroll", test: (i) => !isCharacter(i) && isSpellScroll(i) },
   { id: "book", test: (i) => !isCharacter(i) && isNote(i) },
   { id: "weapon_unique", test: (i) => isRareGear(i, "Weapon") },
@@ -175,7 +195,7 @@ export const categoryRules: { id: CategoryId; test: (i: CategoryInput) => boolea
   { id: "notable", test: (i) => isNotable(i) },
   { id: "chest", test: (i) => !isCharacter(i) && isContainer(i) && hasLoot(i) && (templateName(i, chestRe) || isLocked(i)) },
   { id: "fallen", test: () => false },
-  { id: "remains", test: (i) => !isCharacter(i) && isContainer(i) && hasLoot(i) && templateName(i, remainsRe) },
+  { id: "remains", test: (i) => !isCharacter(i) && ((isContainer(i) && hasLoot(i) && templateName(i, remainsRe)) || isTombLid(i)) },
   { id: "container", test: (i) => !isCharacter(i) && isContainer(i) && hasLoot(i) },
 ];
 
@@ -201,6 +221,8 @@ export function isInteresting(i: CategoryInput): boolean {
   if (isCharacter(i)) return set(i.attrs.DefaultDialog) || i.hasTradeTreasures || i.tags.includes("TRADER") || isTrue(i.attrs.IsBoss);
   return (
     (isContainer(i) && hasLoot(i)) ||
+    isCache(i) ||
+    isTombLid(i) ||
     isRareGear(i, "Weapon") ||
     isRareGear(i, "Armor") ||
     set(i.attrs.BookId) ||
