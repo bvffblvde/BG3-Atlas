@@ -130,8 +130,8 @@
     "category": "lever",
     "map": "WLD_Main_A",
     "level": "WLD_RangerCamp_I",
-    "submap": "Gate",
-    "floor": 0,
+    "submap": null,
+    "floor": null,
     "pos": {
       "x": 206.2,
       "y": 36.32,
@@ -151,8 +151,8 @@
     "category": "lever",
     "map": "WLD_Main_A",
     "level": "WLD_Main_A",
-    "submap": "Gate",
-    "floor": 0,
+    "submap": null,
+    "floor": null,
     "pos": {
       "x": 206.05,
       "y": 36.29,
@@ -172,8 +172,8 @@
     "category": "notable",
     "map": "WLD_Main_A",
     "level": "WLD_Main_A",
-    "submap": "Gate",
-    "floor": 0,
+    "submap": null,
+    "floor": null,
     "pos": {
       "x": 201.84,
       "y": 37.42,

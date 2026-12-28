@@ -464,3 +464,14 @@ Seen on an old Act 1 save with a mouse, a gamepad and in split screen.
 - Things the party had before and sold, gave away or dropped count as found (the ruby of Arron was sold to that trader by the party). On this save that also gave 25 books.
 - Traders: Liam and Volo cannot trade on this save and are off the map until they can. Lakrissa stays, the conversation has the Trade button. Okta has the same component and the name `FoodTrader` in the story, but at this stage of the story says one line and closes, so the button was not seen.
 - Two scrolls near the grave of Kanon are hidden until the story brings them. The second half of the broken dagger and the apples are gone. Hidden things that need no shovel have an eye.
+
+## Third round of Nexus feedback and missing houses (2026-12-28, verified in game unless noted)
+
+Seen on an old Act 1 save and an Act 3 save with a mouse. Nothing here is released yet.
+
+- Missing levels: the unpacker skipped the 24 `BGH_*` levels (Elfsong Tavern, Counting House and its vault, Sorcerous Sundries, Devil's Fee, Steel Watch Foundry and other houses of the Lower City) and the githyanki creche `Cre_GithCreche_D`. That adds 856 points, 731 in the city and 125 in the mountain pass. Compared with all objects of the running game, only camps, cutscenes and moving platforms are left out now. The points of the creche are unverified in game, none of the saves tried is inside it.
+- Floors: rooms whose trigger gets a new id in the game had no height, so things above or below them landed on the wrong floor. They now take the height from the trigger in the level files (`GAME_FILES.md`). The two buried chests of the reports (owlbear cave, east of the Zhentarim hideout) show on the map, chests of the hideout stand in their rooms.
+- What happened before the mod: the client does not know the state of objects far away. The server now sends what was opened and who lies dead with loot once per map (`Known.lua`), and checks objects the client cannot find. On the Act 1 save 216 places were marked, 134 bodies came to the map, among them the owlbear. Marks found in one go are sent as one message.
+- Categories: stashes in plain sight are chests, caches in walls and floors are stashes with an eye, keys and traps no longer include egg clutches, helpers, chains, gates and platforms, levers named after traps are levers, graves with loot are remains, hostile talkers only belong to their fight.
+- The grid no longer flashes when the map opens: the fallback of the patched style is 0 (the picture has no grid, the flash itself cannot be caught on a screenshot).
+- Lute of Lihala and the 'Magic' Ring follow their holder and count as found once the party has them.
