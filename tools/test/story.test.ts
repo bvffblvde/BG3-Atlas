@@ -50,6 +50,19 @@ describe("story scripts", () => {
     expect(applyStory([point(6), point(7)], roles).map((p) => p.flags)).toEqual([[], []]);
   });
 
+  it("shows a chest dug out of the ground as a buried stash without a search spot", () => {
+    const [chest] = applyStory([point(5, { category: "chest", flags: ["locked", "hidden", "spot"] })], roles);
+    expect(chest.category).toBe("hidden_stash");
+    expect(chest.flags).toEqual(["locked", "hidden"]);
+    expect(applyStory([point(5, { category: "weapon_unique" })], roles)[0].category).toBe("weapon_unique");
+  });
+
+  it("links a mound to its chest when the story buries it later and notes the chest", () => {
+    const later = parseStory([["INITSECTION", "KBSECTION", "THEN", `DB_ShovelArea(S_Mound_${id(1)},S_Chest_${id(2)});`, `NOT DB_ShovelArea(S_Other_${id(3)},S_Box_${id(4)});`].join("\n")]);
+    expect(applyStory([point(1), point(2, { category: "chest" })], later).map((p) => [p.id, p.category, p.flags])).toEqual([[id(2), "hidden_stash", ["hidden", "story"]]]);
+    expect(applyStory([point(3), point(4, { category: "chest" })], later).map((p) => p.category)).toEqual(["notable", "chest"]);
+  });
+
   it("does not repeat a story flag", () => {
     expect(applyStory([point(3, { flags: ["story"] })], roles)[0].flags).toEqual(["story"]);
   });
