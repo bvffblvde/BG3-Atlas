@@ -475,3 +475,11 @@ Seen on an old Act 1 save and an Act 3 save with a mouse. Nothing here is releas
 - Categories: stashes in plain sight are chests, caches in walls and floors are stashes with an eye, keys and traps no longer include egg clutches, helpers, chains, gates and platforms, levers named after traps are levers, graves with loot are remains, hostile talkers only belong to their fight.
 - The grid no longer flashes when the map opens: the fallback of the patched style is 0 (the picture has no grid, the flash itself cannot be caught on a screenshot).
 - Lute of Lihala and the 'Magic' Ring follow their holder and count as found once the party has them.
+
+## Prototype of the collection: made gear (2026-12-28, verified in game with a mouse)
+
+The prototype is not part of the mod in git.
+
+- A "Craft" filter lists the 17 pieces of gear that are made, with the steps and the places of all parts. The button on the card goes to the next part each time.
+- A place outside the current area of the map is not shown on it. The card and the list name the location instead ("Other location: Grymforge"), the button comes once the party is there. This holds for the whole collection.
+- Checked: third act save (4 of 17 owned, the Adamantine Scale Mail among them), first act save from the surface and from Grymforge. Unverified: the gamepad window with the new texts, the parts of Dammon and of the second act on the map.

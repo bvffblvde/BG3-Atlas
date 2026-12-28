@@ -94,3 +94,13 @@ Localization: base files `Localization/English/english.loca` (`English.pak`) and
 - A room of the map is a trigger of the type `FloorTrigger` with `BuildingUUID`, `Floor` and `Extents` or `Points` with `Height`. When the game places a level inside another one it can give triggers and objects new ids (third group starts with 8), so the `TriggerId` in `WorldMap/*.lsf` is not in any `Triggers` file. The same room is found by building, floor and position. The id from the files stays in `OriginalTemplate.OriginalTemplate` of the object on the server.
 - Bounds in the running game: server entity of the trigger, `TriggerArea.Bounds.field_40` (min) and `field_4C` (max). Our boxes match them within 0.6 for 56 of 59 rooms of `WLD_Main_A` and 170 of 173 of `CTY_Main_A`. The others are the two copies of the lair of the hag, the camp cellar, the chapel camp and the astral skull.
 - The client gets most components of an object only near the party. Far away it still has the entity with `Uuid` and `Transform`, but not `HasOpened`, `Health`, `InventoryOwner` or `GameObjectVisual`. On an old Act 1 save the server had 486 opened objects, the client 118. An object with a new id looks missing on the client, so only the server can tell that something is gone.
+
+## Recipes, made gear and location names (2026-12-28)
+
+- Recipes are in `Public/{Shared,SharedDev,Gustav,GustavDev}/Stats/Generated/ItemCombos.txt` of `Shared.pak` and `Gustav.pak`: `new ItemCombination` with `Object N` and `Transform N`, then `new ItemCombinationResult` with `Result N`. 251 in total, most are alchemy, dyes and quest puzzles.
+- Gear made by recipe: six Adamantine pieces, three Sussur weapons, Vision of the Absolute, Mourning Frost, the Hellfire Engine Crossbow, the Magic Ring and the Shadow Lantern. The forge itself hands out its pieces through `DB_UND_AdamantineForge_Result`.
+- Gear made by Dammon in the second act: `HAV_TieflingSurvivors_Weaponsmith.lsj` takes one infernal iron per piece in a fixed order: armour, helmet, gloves.
+- Limits: two mithral veins for six moulds, one Sussur bark for three weapons.
+- `SCL_Main_A` keeps story items in a store room (map z below about -1380): the Flawed Helldusk set, both spears of Shadowheart, Khalid's Gift. Their placed position is not where the player gets them.
+- Location names: `DB_Subregion(trigger, key, crime, priority)` in the story goals, the shape of the trigger in `Triggers/_merged.lsx`, the text of the key in `Mods/Gustav*/Localization/*Subregions.lsf`. The smallest shape around a point gives the same name the game shows.
+- The game map does not scroll past the area the player is in or has seen.
