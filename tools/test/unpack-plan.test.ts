@@ -22,6 +22,10 @@ describe("unpackJobs", () => {
     expect(has("Gustav.pak", `Mods/GustavDev/Levels/${prefix}_*`)).toBe(true);
   });
 
+  it.each(["BGH", "Cre"])("includes the %s levels the city and the monastery are built from", (prefix) => {
+    expect(has("Gustav.pak", `Mods/GustavDev/Levels/${prefix}_*`)).toBe(true);
+  });
+
   it("includes wilderness levels from both Gustav modules", () => {
     expect(has("Gustav.pak", "Mods/Gustav/Levels/WLD_*")).toBe(true);
     expect(has("Gustav.pak", "Mods/GustavDev/Levels/WLD_*")).toBe(true);

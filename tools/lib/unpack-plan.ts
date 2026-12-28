@@ -34,6 +34,8 @@ export function unpackJobs(): UnpackJob[] {
     jobs.push({ pak: "Gustav.pak", pattern: `Mods/Gustav/Levels/${g.prefix}_*`, dest: `gustav-levels-${p}` });
     jobs.push({ pak: "Gustav.pak", pattern: `Mods/GustavDev/Levels/${g.prefix}_*`, dest: `gustavdev-levels-${p}` });
   }
+  jobs.push({ pak: "Gustav.pak", pattern: "Mods/GustavDev/Levels/BGH_*", dest: "gustavdev-levels-bgh" });
+  jobs.push({ pak: "Gustav.pak", pattern: "Mods/GustavDev/Levels/Cre_*", dest: "gustavdev-levels-creche" });
   jobs.push({ pak: "Gustav.pak", pattern: "Mods/*/Globals/*", dest: "gustav-globals" });
   jobs.push({ pak: "Gustav.pak", pattern: "Mods/*/Localization/Waypointshrines*", dest: "gustav-waypoint-names" });
   jobs.push({ pak: "Gustav.pak", pattern: "Mods/*/Story/RawFiles/Goals/_Gustav_Waypoints*", dest: "gustav-waypoint-goals" });
