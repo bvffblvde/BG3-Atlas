@@ -61,7 +61,6 @@ local cursor = 1
 local seenInWorld = {}
 local seenFull = {}
 local missingSince = {}
- emptySince = {}
 local emptySince = {}
 local running = false
 local stats = {}
@@ -168,6 +167,15 @@ local function goneForGood(entry, near, entity)
     return now - missingSince[entry.id] >= Detect.GoneMs
 end
 
+local function takenBefore(entry)
+    if ((entry.flags or 0) & (noted | copied)) ~= 0 or not BG3Atlas.Live.Known() then
+        return false
+    end
+    local now = Ext.Timer.MonotonicTime()
+    missingSince[entry.id] = missingSince[entry.id] or now
+    return now - missingSince[entry.id] >= Detect.GoneMs
+end
+
 local function setOff(entry, off)
     if Points.SetOffstage(entry.id, off) then
         offstageChanged = true
@@ -231,6 +239,7 @@ local function check(entry, near)
     end
     if itemCategories[entry.cat] then
         if entity then
+            missingSince[entry.id] = nil
             local storyless = ((entry.flags or 0) & noted) == 0
             local off = P.Get(entity, "Transform") == nil or (storyless and P.Get(entity, "OffStage") ~= nil)
             setOff(entry, off)
@@ -240,6 +249,8 @@ local function check(entry, near)
             end
         elseif near and seenInWorld[entry.id] then
             mark(entry, "gone from world")
+        elseif takenBefore(entry) then
+            mark(entry, "not in the world any more")
         end
     elseif containerCategories[entry.cat] then
         if not entity then

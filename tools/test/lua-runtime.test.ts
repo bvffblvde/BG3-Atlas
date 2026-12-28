@@ -1049,6 +1049,40 @@ Ext.Entity = { Get = function(id) return { Transform = {}, HasOpened = id == "ol
   });
 });
 
+describe("Detect.Check items taken before the mod was there", () => {
+  const stub = `
+local found, now, entity, known = {}, 0, nil, true
+BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring }
+BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function() return false end, SetFound = function(id) found[#found + 1] = id end }
+BG3Atlas.Points = { SetOffstage = function() return false end }
+BG3Atlas.Live = { Entity = function() return entity end, Known = function() return known end }
+Ext.Events = { SessionLoaded = { Subscribe = function() end } }
+Ext.Timer = { MonotonicTime = function() return now end }
+`;
+  const check = (steps: string, cat = "ingredient", flags = 0) => run(["Detect.lua"], `(function() local function at(t, e) now = t entity = e BG3Atlas.Detect.Check({ id = "x", cat = "${cat}", map = "M", x = 0, y = 0, name = "n", flags = ${flags} }, false) end ${steps} return table.concat(found, ",") end)()`, stub);
+
+  it("marks an item that is nowhere in the world for a while", () => {
+    expect(check("at(0) at(5000)")).toBe("");
+    expect(check("at(0) at(11000)")).toBe("x");
+  });
+
+  it("starts over when the item shows up in between", () => {
+    expect(check("at(0) at(6000, { Transform = {} }) at(12000)")).toBe("");
+  });
+
+  it("waits until the world is known", () => {
+    expect(check("known = false at(0) at(11000)")).toBe("");
+  });
+
+  it("leaves hidden items, story items and copies alone", () => {
+    for (const flags of [4, 8, 32]) expect(check("at(0) at(11000)", "ingredient", flags)).toBe("");
+  });
+
+  it("does not guess about chests and bodies", () => {
+    for (const cat of ["chest", "remains", "fallen"]) expect(check("at(0) at(11000)", cat)).toBe("");
+  });
+});
+
 describe("Detect.Check bodies", () => {
   const stub = `
 local found, now, items = {}, 0, {}
