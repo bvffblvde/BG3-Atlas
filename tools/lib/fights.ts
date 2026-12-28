@@ -37,6 +37,10 @@ export function isBystander(faction: string | undefined): boolean {
   return /Captured/i.test(faction ?? "");
 }
 
+export function onlyFights(category: string | undefined, hostile: boolean): boolean {
+  return hostile && (category === "quest_npc" || category === "animal");
+}
+
 function cluster(members: FightMember[]): FightMember[][] {
   const left = [...members];
   const out: FightMember[][] = [];

@@ -1,3 +1,4 @@
+import { onlyFights } from "../lib/fights.ts";
 import { describe, expect, it } from "vitest";
 import { buildFights, isBystander, type FightMember } from "../lib/fights.ts";
 
@@ -46,5 +47,19 @@ describe("buildFights", () => {
     expect(f.ambush).toBe(true);
     const [solo] = buildFights("WLD", [m({ id: "s", group: "g2" })]);
     expect(solo.radius).toBe(10);
+  });
+});
+
+describe("onlyFights", () => {
+  it("leaves hostile talkers and beasts to the fight they belong to", () => {
+    expect(onlyFights("quest_npc", true)).toBe(true);
+    expect(onlyFights("animal", true)).toBe(true);
+  });
+
+  it("keeps friendly talkers, bosses and traders", () => {
+    expect(onlyFights("quest_npc", false)).toBe(false);
+    expect(onlyFights("boss", true)).toBe(false);
+    expect(onlyFights("trader", true)).toBe(false);
+    expect(onlyFights(undefined, true)).toBe(false);
   });
 });
