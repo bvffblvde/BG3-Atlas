@@ -51,7 +51,7 @@ local function step()
         end
     end
     if joined > 0 then
-        Layer.ForceRebuild()
+        Layer.Recheck()
     elseif views then
         Layer.RequestRebuild()
     end

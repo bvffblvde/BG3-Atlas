@@ -7,6 +7,8 @@ Known.Channel = "BG3Atlas_Known"
 Known.Batch = 100
 Known.GoneChannel = "BG3Atlas_Gone"
 Known.CacheMs = 10000
+Known.Chunk = 300
+Known.ChunkMs = 50
 
 function Known.Opened()
     local out = {}
@@ -67,39 +69,6 @@ function Known.Bodies(map)
     return out
 end
 
-local alive = nil
-local aliveAt = 0
-
-local function everything()
-    local now = Ext.Timer.MonotonicTime()
-    if alive and now - aliveAt < Known.CacheMs then
-        return alive
-    end
-    alive = {}
-    aliveAt = now
-    for _, component in ipairs({ "ServerItem", "ServerCharacter" }) do
-        for _, e in ipairs(Ext.Entity.GetAllEntitiesWithComponent(component)) do
-            local original = P.Get(e, "OriginalTemplate")
-            local visual = P.Get(e, "GameObjectVisual")
-            for _, id in pairs({ P.Uuid(e), original and P.Get(original, "OriginalTemplate"), visual and P.Get(visual, "RootTemplateId") }) do
-                alive[id] = true
-            end
-        end
-    end
-    return alive
-end
-
-function Known.Gone(ids)
-    local known = everything()
-    local out = {}
-    for _, id in ipairs(ids) do
-        if not known[id] then
-            out[#out + 1] = id
-        end
-    end
-    return out
-end
-
 local function send(kind, list)
     for i = 1, #list, Known.Batch do
         Ext.ServerNet.BroadcastMessage(Known.Channel, kind .. "\n" .. table.concat(list, "\n", i, math.min(#list, i + Known.Batch - 1)))
@@ -121,19 +90,95 @@ Ext.RegisterNetListener(Known.Channel, function(_, map)
     end
 end)
 
+local alive = nil
+local aliveAt = 0
+local walk = nil
+local asked = {}
+
+local function note(known, entity)
+    local original = P.Get(entity, "OriginalTemplate")
+    local visual = P.Get(entity, "GameObjectVisual")
+    local id = P.Uuid(entity)
+    for _, name in pairs({ id, original and P.Get(original, "OriginalTemplate"), visual and P.Get(visual, "RootTemplateId") }) do
+        known[name] = true
+    end
+    return id ~= nil
+end
+
+local function answer()
+    local out = {}
+    for id in pairs(asked) do
+        if not alive[id] and not Ext.Entity.Get(id) then
+            out[#out + 1] = id
+        end
+    end
+    asked = {}
+    table.sort(out)
+    send("gone", out)
+end
+
+local function step(job)
+    if job ~= walk then
+        return
+    end
+    local last = math.min(#job.list, job.at + Known.Chunk - 1)
+    for i = job.at, last do
+        job.named = job.named + (note(job.known, job.list[i]) and 1 or 0)
+    end
+    job.at = last + 1
+    if job.at <= #job.list then
+        Ext.Timer.WaitFor(Known.ChunkMs, function()
+            step(job)
+        end)
+        return
+    end
+    walk = nil
+    if job.named * 2 < #job.list then
+        asked = {}
+        P.Log("gone check gave up: " .. job.named .. " of " .. #job.list .. " objects have a name")
+        return
+    end
+    alive = job.known
+    aliveAt = Ext.Timer.MonotonicTime()
+    answer()
+end
+
+function Known.Gone(ids)
+    for _, id in ipairs(ids) do
+        if not Ext.Entity.Get(id) then
+            asked[id] = true
+        end
+    end
+    if walk or next(asked) == nil then
+        return
+    end
+    if alive and Ext.Timer.MonotonicTime() - aliveAt < Known.CacheMs then
+        answer()
+        return
+    end
+    walk = { list = {}, known = {}, at = 1, named = 0 }
+    for _, component in ipairs({ "ServerItem", "ServerCharacter" }) do
+        for _, e in ipairs(Ext.Entity.GetAllEntitiesWithComponent(component)) do
+            walk.list[#walk.list + 1] = e
+        end
+    end
+    step(walk)
+end
+
 Ext.RegisterNetListener(Known.GoneChannel, function(_, payload)
     local ids = {}
     for id in (type(payload) == "string" and payload or ""):gmatch("[^\n]+") do
         ids[#ids + 1] = id
     end
-    local ok, gone = pcall(Known.Gone, ids)
-    if ok then
-        send("gone", gone)
-    else
-        P.Log("gone check failed: " .. P.Str(gone))
+    local ok, err = pcall(Known.Gone, ids)
+    if not ok then
+        walk = nil
+        P.Log("gone check failed: " .. P.Str(err))
     end
 end)
 
 Ext.Events.SessionLoaded:Subscribe(function()
     alive = nil
+    walk = nil
+    asked = {}
 end)

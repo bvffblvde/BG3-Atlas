@@ -50,6 +50,27 @@ function Points.Counts(map)
     return counts[map] or {}
 end
 
+local doneKey = nil
+local done = {}
+
+function Points.Done(map, version, isFound)
+    local key = tostring(map) .. "|" .. version .. "|" .. total
+    if key ~= doneKey then
+        doneKey = key
+        done = {}
+        for cat, list in pairs(byCategory) do
+            local n = 0
+            for _, pt in ipairs(list) do
+                if pt.map == map and isFound(pt.id) then
+                    n = n + 1
+                end
+            end
+            done[cat] = n
+        end
+    end
+    return done
+end
+
 function Points.ToLocal(map, x, z)
     local o = origins[map]
     if not o then

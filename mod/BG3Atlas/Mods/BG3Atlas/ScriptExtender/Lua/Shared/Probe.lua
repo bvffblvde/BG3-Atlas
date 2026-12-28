@@ -14,10 +14,16 @@ function P.Str(v)
     return "?"
 end
 
+local function read(obj, key)
+    return obj[key]
+end
+
+local function write(obj, key, value)
+    obj[key] = value
+end
+
 function P.Get(obj, key)
-    local ok, r = pcall(function()
-        return obj[key]
-    end)
+    local ok, r = pcall(read, obj, key)
     if ok then
         return r
     end
@@ -66,9 +72,7 @@ P.Log("probe loaded, context " .. (Ext.IsServer() and "server" or "client"))
 local failed = {}
 
 function P.Set(obj, key, value)
-    local ok, err = pcall(function()
-        obj[key] = value
-    end)
+    local ok, err = pcall(write, obj, key, value)
     if not ok and not failed[key] then
         failed[key] = true
         P.Log("cannot set " .. key .. ": " .. P.Str(err))

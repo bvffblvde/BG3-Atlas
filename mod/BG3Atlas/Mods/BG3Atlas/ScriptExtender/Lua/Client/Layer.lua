@@ -14,7 +14,9 @@ Layer.LegendWidgets = { JournalMap = true, JournalMap_c = true }
 Layer.LabelSize = 26
 Layer.SettleMs = 500
 Layer.PanelWaitMs = 2000
-Layer.SoftRebuildMs = 15000
+Layer.SoftRebuildMs = 5000
+Layer.BuildMs = 25
+Layer.RecheckTicks = 8
 Layer.MaxDrop = 400
 
 local softRebuild = {}
@@ -76,45 +78,30 @@ local function pointLabel(pt, found)
     return BG3Atlas.Label.Build(pt, found, BG3Atlas.Locale.Text(lang), lang, Layer.PlayerHeight())
 end
 
-local pointObjects = {}
+local moves = {}
+local moveCount = 0
+local labels = {}
 
-local function newPoint(pt, found)
+local function labelSize()
+    return Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid))
+end
+
+local function newPoint(pt, found, size)
     local p = Ext.UI.Instantiate("BG3A_Point")
-    local mine = pointObjects[labelPid]
-    if not mine then
-        mine = {}
-        pointObjects[labelPid] = mine
-    end
-    local objs = mine[pt.id]
-    if not objs then
-        objs = {}
-        mine[pt.id] = objs
-    end
-    objs[#objs + 1] = p
+    local text = pointLabel(pt, found)
+    labels[pt.id] = text
     P.Set(p, "PosX", pt.x)
     P.Set(p, "PosY", pt.y)
     P.Set(p, "PointId", pt.id)
-    P.Set(p, "Label", pointLabel(pt, found))
+    P.Set(p, "Label", text)
     P.Set(p, "Icon", Points.IconUri(pt))
-    P.Set(p, "LabelSize", Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid)))
+    P.Set(p, "LabelSize", size)
     return p
 end
 
-local function refreshLabel(pt, text)
-    for _, p in ipairs((pointObjects[labelPid] or {})[pt.id] or {}) do
-        if P.Get(p, "Label") ~= text then
-            P.Set(p, "Label", text)
-        end
-    end
-end
-
 function Layer.MovePoint(pt)
-    for _, mine in pairs(pointObjects) do
-        for _, p in ipairs(mine[pt.id] or {}) do
-            P.Set(p, "PosX", pt.x)
-            P.Set(p, "PosY", pt.y)
-        end
-    end
+    moveCount = moveCount + 1
+    moves[pt.id] = moveCount
 end
 
 local placed = {}
@@ -124,9 +111,10 @@ local viewKey = "none"
 local view = { key = "none", boxes = {} }
 local shifted = false
 local currentMap = nil
-local rebuild = false
-local rebuildGen = 0
-local seenGen = -1
+local checkGen = 0
+local seenGen = 0
+local seenMoves = 0
+local seenSize = nil
 local viewList = {}
 local built = {}
 local districtHolds = {}
@@ -174,6 +162,9 @@ local function insideView(map, keys, x, y)
 end
 
 local function inView(pt)
+    if pt.map ~= currentMap or pt.offstage or pt.shut then
+        return false
+    end
     local keys = pt._keys
     if not keys then
         keys = {}
@@ -182,15 +173,15 @@ local function inView(pt)
         end
         pt._keys = keys
     end
-    return not pt.offstage and not pt.shut and pt.map == currentMap and insideView(pt.map, keys, pt.x, pt.y) and insideSubregion(pt) and not BG3Atlas.Movers.IsAlly(pt)
+    return insideView(pt.map, keys, pt.x, pt.y) and insideSubregion(pt) and not BG3Atlas.Movers.IsAlly(pt)
 end
 
 function Layer.RequestRebuild()
     BG3Atlas.Guard.Request(softRebuild)
 end
 
-function Layer.ForceRebuild()
-    rebuildGen = rebuildGen + 1
+function Layer.Recheck()
+    checkGen = checkGen + 1
 end
 
 local player = nil
@@ -287,7 +278,7 @@ local function fillAreas(vm)
     end
     local lang = Settings.Language()
     local text = BG3Atlas.Locale.Text(lang)
-    local labelSize = Layer.LabelSize * Settings.PanelScale(Settings.PanelSize(labelPid))
+    local size = labelSize()
     for _, row in ipairs(Fights.ForMap(currentMap)) do
         local keys = {}
         for _, k in ipairs(BG3Atlas.Submaps.Keys(currentMap, row[10], row[11])) do
@@ -297,16 +288,16 @@ local function fillAreas(vm)
             local a = Ext.UI.Instantiate("BG3A_Area")
             P.Set(a, "PosX", row[2])
             P.Set(a, "PosY", row[3])
-            local left, top, size = Fights.Ring(row)
+            local left, top, ring = Fights.Ring(row)
             local kind = Fights.Kind(row)
             P.Set(a, "Left", left)
             P.Set(a, "Top", top)
-            P.Set(a, "Size", size)
+            P.Set(a, "Size", ring)
             P.Set(a, "Shade", Fights.Shade(row))
             P.Set(a, "Icon", Points.ImageUri("fight_" .. kind))
             P.Set(a, "Ring", Points.ImageUri("ring_" .. kind))
             P.Set(a, "Label", Fights.Label(row, text, lang))
-            P.Set(a, "LabelSize", labelSize)
+            P.Set(a, "LabelSize", size)
             local coll = vm["Areas_" .. kind]
             coll[#coll + 1] = a
         end
@@ -317,11 +308,12 @@ local function fillCategory(vm, cat)
     local total = 0
     local active = vm["Cat_" .. cat]
     local done = vm["Found_" .. cat]
+    local size = labelSize()
     for _, pt in ipairs(Points.ByCategory()[cat] or {}) do
         if placed[pt.id] == nil and inView(pt) then
             local isFound = BG3Atlas.Found.IsFound(pt.id)
             local coll = isFound and done or active
-            coll[#coll + 1] = newPoint(pt, isFound)
+            coll[#coll + 1] = newPoint(pt, isFound, size)
             placed[pt.id] = isFound
             viewList[#viewList + 1] = { pt = pt, cat = cat }
             total = total + 1
@@ -332,16 +324,20 @@ end
 
 local function fillCategories(vm)
     local total = 0
+    local started = Ext.Timer.MonotonicTime()
     for _, cat in ipairs(BG3Atlas.Guard.Missing(Points.Categories, Settings.IsEnabled, built)) do
         built[cat] = true
         total = total + fillCategory(vm, cat)
+        if Ext.Timer.MonotonicTime() - started >= Layer.BuildMs then
+            break
+        end
     end
     return total
 end
 
 local function newModel()
     local vm = Ext.UI.Instantiate("BG3A_Layer")
-    pointObjects[labelPid] = {}
+    labels = {}
     placed = {}
     viewList = {}
     built = {}
@@ -349,6 +345,8 @@ local function newModel()
     fillAreas(vm)
     syncedVersion = BG3Atlas.Found.Version()
     searchVersion = -1
+    seenMoves = moveCount
+    seenSize = labelSize()
     return vm, total
 end
 
@@ -381,7 +379,7 @@ end
 local function leaving()
     local kept, gone, touched, count = {}, {}, {}, 0
     for _, v in ipairs(viewList) do
-        if inView(v.pt) then
+        if Points.Get(v.pt.id) == v.pt and inView(v.pt) then
             kept[#kept + 1] = v
         else
             gone[v.pt.id] = true
@@ -402,9 +400,7 @@ local function shiftView(vm)
     end
     for id in pairs(gone) do
         placed[id] = nil
-        if pointObjects[labelPid] then
-            pointObjects[labelPid][id] = nil
-        end
+        labels[id] = nil
     end
     viewList = kept
     local added = 0
@@ -415,8 +411,84 @@ local function shiftView(vm)
     clear(vm.Areas_other)
     fillAreas(vm)
     searchVersion = -1
-    P.Log("map view changed: " .. count .. " points left, " .. added .. " came")
+    if count + added > 0 then
+        P.Log("map view changed: " .. count .. " points left, " .. added .. " came")
+    end
     return true
+end
+
+local function eachPoint(coll, fn)
+    for i = 1, #coll do
+        local item = coll[i]
+        if item then
+            fn(item, P.Get(item, "PointId"))
+        end
+    end
+end
+
+local function collectionOf(v)
+    return (placed[v.pt.id] and "Found_" or "Cat_") .. v.cat
+end
+
+local function syncMoves(vm)
+    if seenMoves == moveCount then
+        return
+    end
+    local touched, moved, any = {}, {}, false
+    for _, v in ipairs(viewList) do
+        if (moves[v.pt.id] or 0) > seenMoves then
+            moved[v.pt.id] = v.pt
+            touched[collectionOf(v)] = true
+            any = true
+        end
+    end
+    seenMoves = moveCount
+    if not any then
+        return
+    end
+    for name in pairs(touched) do
+        eachPoint(vm[name], function(item, id)
+            local pt = moved[id]
+            if pt then
+                P.Set(item, "PosX", pt.x)
+                P.Set(item, "PosY", pt.y)
+            end
+        end)
+    end
+    searchVersion = -1
+end
+
+local function syncSize(vm)
+    local size = labelSize()
+    if size == seenSize then
+        return
+    end
+    seenSize = size
+    for cat in pairs(built) do
+        for _, kind in ipairs({ "Cat_", "Found_" }) do
+            eachPoint(vm[kind .. cat], function(item)
+                P.Set(item, "LabelSize", size)
+            end)
+        end
+    end
+    clear(vm.Areas_hostile)
+    clear(vm.Areas_other)
+    fillAreas(vm)
+    searchVersion = -1
+end
+
+local function refreshLabel(vm, v, text)
+    if labels[v.pt.id] == text then
+        return
+    end
+    labels[v.pt.id] = text
+    for _, name in ipairs({ collectionOf(v), "Search" }) do
+        eachPoint(vm[name], function(item, id)
+            if id == v.pt.id then
+                P.Set(item, "Label", text)
+            end
+        end)
+    end
 end
 
 local function syncSearch(vm)
@@ -427,8 +499,9 @@ local function syncSearch(vm)
     searchVersion = version
     local coll = vm.Search
     clear(coll)
+    local size = labelSize()
     for _, pt in ipairs(BG3Atlas.Search.Show(inView)) do
-        coll[#coll + 1] = newPoint(pt, BG3Atlas.Found.IsFound(pt.id))
+        coll[#coll + 1] = newPoint(pt, BG3Atlas.Found.IsFound(pt.id), size)
     end
 end
 
@@ -448,7 +521,7 @@ local function syncFound(vm)
             if not removeById(from, pt.id) then
                 logOnce("remove", "found sync could not remove point " .. P.Str(pt.id))
             end
-            to[#to + 1] = newPoint(pt, isFound)
+            to[#to + 1] = newPoint(pt, isFound, labelSize())
             placed[pt.id] = isFound
             moved = moved + 1
         end
@@ -458,13 +531,15 @@ local function syncFound(vm)
     end
 end
 
+local function child(node, i)
+    return node:VisualChild(i)
+end
+
 local function children(node)
     local out = {}
     local count = P.Get(node, "VisualChildrenCount") or 0
     for i = 1, count do
-        local ok, c = pcall(function()
-            return node:VisualChild(i)
-        end)
+        local ok, c = pcall(child, node, i)
         if ok and c then
             out[#out + 1] = c
         end
@@ -611,6 +686,9 @@ local function updateLegend(entry, model, pid)
         return
     end
     local hide = Settings.HideLegend(pid)
+    if hide == (model.legendHidden or false) and model.age % Layer.RecheckTicks ~= 0 then
+        return
+    end
     if not hide and not model.legendHidden then
         return
     end
@@ -626,7 +704,20 @@ local function updateLegend(entry, model, pid)
     model.legendHidden = hide
 end
 
-local function updateFilters(entry)
+local function filterKey()
+    local out = { Settings.ShowNotFound() and "n" or "", Settings.ShowFound() and "f" or "", Settings.ShowFights() and "b" or "" }
+    for _, cat in ipairs(Points.Categories) do
+        out[#out + 1] = Settings.IsEnabled(cat) and "1" or "0"
+    end
+    return table.concat(out)
+end
+
+local function updateFilters(entry, model)
+    local key = filterKey()
+    if model.filters == key and model.age % Layer.RecheckTicks ~= 0 then
+        return
+    end
+    model.filters = key
     for _, c in ipairs(children(entry.layer)) do
         local name = P.Get(c, "Name")
         local kind, cat = nil, nil
@@ -729,7 +820,7 @@ local function vecParts(v)
     return a, b, c
 end
 
-local function updateCursor(entry)
+local function updateCursor(entry, vm)
     local pad = entry.widget == "JournalMap_c"
     if (not pad and entry.widget ~= "JournalMap") or not currentMap or not BG3Atlas.Panel then
         return
@@ -782,14 +873,14 @@ local function updateCursor(entry)
         local dx, dy = pt.x - lx, pt.y - ly
         local d = dx * dx + dy * dy
         if d < bestD and Settings.IsEnabled(v.cat) and (BG3Atlas.Found.IsFound(pt.id) and showFound or not BG3Atlas.Found.IsFound(pt.id) and showNotFound) then
-            best, bestD = pt, d
+            best, bestD = v, d
         end
     end
-    hovered[entry.player or 1] = best and { pt = best, t = Ext.Timer.MonotonicTime(), pad = pad } or nil
-    local text = best and pointLabel(best, BG3Atlas.Found.IsFound(best.id)) or ""
+    hovered[entry.player or 1] = best and { pt = best.pt, t = Ext.Timer.MonotonicTime(), pad = pad } or nil
+    local text = best and pointLabel(best.pt, BG3Atlas.Found.IsFound(best.pt.id)) or ""
     if not pad then
         if best then
-            refreshLabel(best, text)
+            refreshLabel(vm, best, text)
         end
         return
     end
@@ -861,9 +952,9 @@ local function updateSubregion(found)
             local changed = not BG3Atlas.Submaps.SameArea(next, subregion)
             districtHolds[labelPid] = districtHolds[labelPid] or {}
             local hold = BG3Atlas.Guard.Hold(districtHolds[labelPid], next == nil and subregion ~= nil, Ext.Timer.MonotonicTime(), Layer.DistrictHoldMs)
-            if changed and not (hold and not rebuild) then
+            if changed and not hold then
                 subregion = next
-                rebuild = true
+                shifted = true
                 P.Log("subregion " .. (next and string.format("%.1f %.1f r=%.1f ", cx, cz, radius) .. (next.box and string.format("box %.0fx%.0f", next.box.x2 - next.box.x1, next.box.y2 - next.box.y1) or "no box") or "none"))
             end
             return
@@ -895,8 +986,10 @@ local function loadState(pid)
     viewKey = st.viewKey or "none"
     view = st.view or { key = "none", boxes = {} }
     shifted = st.shifted or false
-    rebuild = st.rebuild or false
-    seenGen = st.seenGen or -1
+    labels = st.labels or {}
+    seenGen = st.seenGen or 0
+    seenMoves = st.seenMoves or 0
+    seenSize = st.seenSize
     viewList = st.viewList or {}
     built = st.built or {}
     subregion = st.subregion
@@ -915,8 +1008,10 @@ local function saveState(pid)
         viewKey = viewKey,
         view = view,
         shifted = shifted,
-        rebuild = rebuild,
+        labels = labels,
         seenGen = seenGen,
+        seenMoves = seenMoves,
+        seenSize = seenSize,
         viewList = viewList,
         built = built,
         subregion = subregion,
@@ -1012,11 +1107,11 @@ function updatePlayer(found)
     updateSubregion(found)
     updateRegions(found)
     local shared = nil
-    local forced = rebuild or seenGen ~= rebuildGen
-    rebuild = false
-    seenGen = rebuildGen
+    local forced = false
+    shifted = shifted or seenGen ~= checkGen
+    seenGen = checkGen
     for _, entry in ipairs(found) do
-        if not forced and entry.layer and isOurs(P.Get(entry.layer, "DataContext")) then
+        if entry.layer and isOurs(P.Get(entry.layer, "DataContext")) then
             shared = P.Get(entry.layer, "DataContext")
             break
         end
@@ -1027,6 +1122,8 @@ function updatePlayer(found)
     end
     shifted = false
     if shared then
+        syncMoves(shared)
+        syncSize(shared)
         syncFound(shared)
         local added = fillCategories(shared)
         if added > 0 then
@@ -1050,6 +1147,9 @@ function updatePlayer(found)
                 end
                 model.scale = nil
                 model.fog = nil
+                model.filters = nil
+                model.legendHidden = nil
+                model.age = nil
                 lastCursorText = nil
                 P.Log("layer attached to " .. entry.widget)
             end
@@ -1060,10 +1160,11 @@ function updatePlayer(found)
             local fog = Settings.FogLook(Settings.MapStyle(pid), Settings.FogOnly(pid), masked)
             P.Set(shared, "GridOpacity", tonumber(grid))
             P.Set(shared, "ShroudOpacity", tonumber(fog))
+            model.age = (model.age or -1) + 1
             updateScale(entry, model)
-            updateFilters(entry)
+            updateFilters(entry, model)
             updateLegend(entry, model, pid)
-            updateCursor(entry)
+            updateCursor(entry, shared)
         else
             logOnce("nolayer", "LSWorldMap found without BG3A_Layer: theme override not applied")
         end
@@ -1075,7 +1176,7 @@ local function loop(gen)
         return
     end
     if BG3Atlas.Guard.Due(softRebuild, Ext.Timer.MonotonicTime(), Layer.SoftRebuildMs) then
-        Layer.ForceRebuild()
+        Layer.Recheck()
     end
     if #gridToggleQueued > 0 or #fogToggleQueued > 0 then
         local grids, fogs = gridToggleQueued, fogToggleQueued

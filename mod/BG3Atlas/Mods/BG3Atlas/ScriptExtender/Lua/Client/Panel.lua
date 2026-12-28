@@ -146,16 +146,10 @@ local function fillModel(vm, player)
     P.Set(vm, "SearchHint", BG3Atlas.Search.Hint())
     local map = BG3Atlas.Layer and BG3Atlas.Layer.CurrentMap()
     local counts = Points.Counts(map)
-    local byCategory = Points.ByCategory()
+    local done = Points.Done(map, BG3Atlas.Found.Version(), BG3Atlas.Found.IsFound)
     for _, cat in ipairs(Points.Categories) do
-        local done = 0
-        for _, pt in ipairs(byCategory[cat] or {}) do
-            if pt.map == map and BG3Atlas.Found.IsFound(pt.id) then
-                done = done + 1
-            end
-        end
         P.Set(vm, "Label_" .. cat, text[cat] or cat)
-        P.Set(vm, "Count_" .. cat, done .. "/" .. (counts[cat] or 0))
+        P.Set(vm, "Count_" .. cat, (done[cat] or 0) .. "/" .. (counts[cat] or 0))
         P.Set(vm, "Alpha_" .. cat, Settings.IsEnabled(cat) and 1.0 or 0.35)
     end
     for i, cat in ipairs(Points.Categories) do
@@ -199,9 +193,6 @@ end
 function Panel.CycleSize(player)
     Settings.NextPanelSize(player)
     Settings.Save()
-    if BG3Atlas.Layer then
-        BG3Atlas.Layer.ForceRebuild()
-    end
     version = version + 1
 end
 
@@ -262,9 +253,6 @@ local function newModel(player)
     guarded(vm, player, "ToggleFog", function()
         Settings.SetFogOnly(not Settings.FogOnly(player), player)
         Settings.Save()
-        if BG3Atlas.Layer then
-            BG3Atlas.Layer.ForceRebuild()
-        end
         version = version + 1
     end)
     guarded(vm, player, "ToggleGrid", function()
@@ -304,26 +292,34 @@ local function newModel(player)
     return vm
 end
 
-local function findNamed(node, name, depth)
+local function child(node, i)
+    return node:VisualChild(i)
+end
+
+Panel.Skip = {}
+
+local parts = { BG3A_SearchBox = 2, BG3A_SearchInfo = 2, BG3A_CursorInfo = 1 }
+
+local function collectParts(node, depth, out)
     if not node or depth > 20 then
-        return nil
+        return false
     end
-    if P.Get(node, "Name") == name then
-        return node
+    local name = P.Get(node, "Name")
+    if name and parts[name] then
+        out[name] = node
+        out.count = (out.count or 0) + 1
+        return out.count >= parts[name]
     end
-    local count = P.Get(node, "VisualChildrenCount") or 0
-    for i = 1, count do
-        local ok, c = pcall(function()
-            return node:VisualChild(i)
-        end)
-        if ok and c then
-            local found = findNamed(c, name, depth + 1)
-            if found then
-                return found
-            end
+    if name and Panel.Skip[name] then
+        return false
+    end
+    for i = 1, P.Get(node, "VisualChildrenCount") or 0 do
+        local ok, c = pcall(child, node, i)
+        if ok and c and collectParts(c, depth + 1, out) then
+            return true
         end
     end
-    return nil
+    return false
 end
 
 local function findPanel(node, depth)
@@ -338,9 +334,7 @@ local function findPanel(node, depth)
     end
     local count = P.Get(node, "VisualChildrenCount") or 0
     for i = 1, count do
-        local ok, c = pcall(function()
-            return node:VisualChild(i)
-        end)
+        local ok, c = pcall(child, node, i)
         if ok and c then
             local found = findPanel(c, depth + 1)
             if found then
@@ -359,7 +353,6 @@ end
 
 function Panel.Update(widget, player)
     register()
-    panelNodes[player or 1] = widget
     local panel = findPanel(widget, 0)
     if not panel then
         return false
@@ -375,9 +368,12 @@ function Panel.Update(widget, player)
         fillModel(dc, key)
         P.Set(dc, "Ver", version)
     end
-    local box = findNamed(panel, "BG3A_SearchBox", 0)
+    local nodes = {}
+    collectParts(panel, 0, nodes)
+    panelNodes[key] = nodes
+    local box = nodes.BG3A_SearchBox
     searchFocused = box ~= nil and P.Get(box, "IsKeyboardFocused") == true
-    local info = findNamed(panel, "BG3A_SearchInfo", 0)
+    local info = nodes.BG3A_SearchInfo
     local hint = BG3Atlas.Search.Hint()
     if info and P.Get(info, "Text") ~= hint then
         info.Text = hint
@@ -386,8 +382,8 @@ function Panel.Update(widget, player)
 end
 
 function Panel.SetCursorInfo(player, text)
-    local widget = panelNodes[player or 1]
-    local info = widget and findNamed(widget, "BG3A_CursorInfo", 0)
+    local nodes = panelNodes[player or 1]
+    local info = nodes and nodes.BG3A_CursorInfo
     if not info then
         return false
     end

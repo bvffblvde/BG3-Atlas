@@ -110,3 +110,9 @@ Localization: base files `Localization/English/english.loca` (`English.pak`) and
 - Pictures of the equipment slots: `Public/Game/GUI/Assets/CharacterPanel_c/c_slot_*` (164x164, no shield) and `CharacterPanel/EquipSlots/EQ_*` (100x100, framed). White glyphs of weapons, armour and the shield: `Shared/ProficiencyIcons/ico_proficiency_*` (60x60).
 - `noesis:Element.BlendingMode="Additive"` works on an `Image` and brightens the dark slot pictures.
 - A fixed pad button without an input event: an `Image` with the style `ButtonHint.ImageSwitcher.XBox` and `Tag` set to `LeftShoulder`, `ButtonA` and so on. Switch the style to `.PS5` or `.Switch` by `DataContext.Data.ControllerType` of the `ls:UIWidget` (`Library/ControllerHints.xaml`). PlayStation and Switch pictures are unverified in game.
+
+## UI objects from Lua (verified in the running game, 2026-12-28)
+
+- A reference to a Noesis UI object is valid only inside the callback that got it. Later reads and writes fail with `lifetime has expired`, so keep ids and values and look the object up again.
+- `coll[i] = nil` takes one item out of an observable collection.
+- Tooltips of map icons on the pad live in the icon holders. `IsHitTestVisible = false` does not close an open one, collapsing `PART_MarkerHolder` does.

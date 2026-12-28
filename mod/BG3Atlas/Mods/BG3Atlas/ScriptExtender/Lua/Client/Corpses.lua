@@ -62,12 +62,13 @@ local function step()
         if added >= Corpses.MaxPerStep then
             break
         end
-        local id = P.Uuid(e)
+        local health = P.Get(e, "Health")
+        local hp = health and P.Get(health, "Hp")
+        local id = type(hp) == "number" and hp <= 0 and P.Uuid(e)
         if id and not seen[id] then
-            local health = P.Get(e, "Health")
             local info = {
                 character = P.Get(e, "ClientCharacter") ~= nil,
-                hp = health and P.Get(health, "Hp"),
+                hp = hp,
                 party = P.Get(e, "PartyMember") ~= nil,
                 static = BG3Atlas.Live.Point(id) ~= nil,
                 summon = P.Get(e, "IsSummon") ~= nil,

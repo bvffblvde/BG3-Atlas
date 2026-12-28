@@ -213,7 +213,7 @@ Remaining:
 - Verified in game: fog of war layer, LB and LT toggles, hide grid, panel widget on mouse and gamepad, split screen panels, tooltips next to the icon, compact panel rows, F with a working counter.
 - Package: `dist/release/v1.1/BG3Atlas-1.1.0.zip` (meta Version64 36169534507319296). Nexus description, banner and changelog are in `dist/release/v1.1/`.
 - Found points kept the bright icon: SE v33 refuses a view model property named `Id` ("Cannot set property Noesis::BaseComponent::Id"), so the bright copy was never removed from `Cat_` and covered the dimmed copy in `Found_`. Renamed to `PointId` (unverified in game; a failed removal now logs "found sync could not remove point").
-- Still open: F on mouse does not refresh the tooltip of the hovered icon until the cursor leaves it, Lower City vault and harbour points on the surface map, Auntie Ethel teahouse state variants, Blighted Village waypoint unverified in game, Brazilian Portuguese point names (needs the game's pt-BR localization pak).
+- Still open: Lower City vault and harbour points on the surface map, Auntie Ethel teahouse state variants, Blighted Village waypoint unverified in game, Brazilian Portuguese point names (needs the game's pt-BR localization pak).
 
 ## Map styles (next version, unverified in game)
 
@@ -493,4 +493,22 @@ The prototype is not part of the mod in git.
 - Buttons in a list have to be updated in place. When Lua clears and refills the collection of a list, the button under the cursor is a new element and the next click is lost until the mouse moves.
 - The split screen window shows three rows of five, the full window four rows of six, nothing is cut.
 - Open: one crash of the game right after both pads were unplugged in split screen and the mouse was clicked (access violation inside `bg3_dx11.exe`, a call into freed memory, no Lua error). Two repeats of the same steps did not crash. It looks like the crash of 2026-11-18 when switching from pad to mouse. Cause unknown.
-- Open: the map cursor stays under the window, so a map tooltip can show above it on the pad. "Sword of Chaos" is listed twice.
+- "Sword of Chaos" is listed twice on purpose: two swords drop.
+- The tooltip of a map marker under the pad cursor stayed above the window. `IsHitTestVisible = false` on the map does not close an open tooltip, collapsing `PART_MarkerHolder` and `BG3A_Layer` while the window is open does.
+- The shield button uses its own picture (`work/shield2.py`, `work/shield3.py`): the background is rebuilt from the other `c_slot_*` pictures, the shield is `Item_WPN_HUM_Shield_D_0` in their colours.
+- The second act places were compared with the live world on a second act save: Dammon, the ritual circle, two pieces of infernal iron and the spear at the Nightsong are within a metre. The third piece (Gauntlet of Shar) was already taken there.
+- 41 owners had no text handle and showed in English, now they use the names of the game. Kar'niss points to the ambush of the caravan instead of the storage room he waits in.
+
+## Map layer performance (2026-12-28)
+
+- Measured with the Script Extender messages "Dispatching user function call ... took" (only calls above about 2 ms are written). Before: the map tick took up to 451 ms, a full rebuild of about 1158 icons took 90 to 180 ms and ran every time somebody "came from another act", a body was added or an object went away.
+- References to UI objects expire after the callback that made them. The layer kept icons between ticks, so moving an icon and refreshing a tooltip failed silently (`cannot set PosX: ... lifetime has expired` once in every log) and only a full rebuild put them right. Now the layer keeps positions and labels, not objects, and looks the icons up in the model again.
+- A request to rebuild now takes away and adds only the icons that changed. A new district, a new companion and another panel size do not rebuild the layer either. A first build stops after 25 ms and goes on in the next tick.
+- Category filters and the legend are applied when a setting changes and once in 8 ticks, the panel tree is walked once and only up to the parts that are needed.
+- The server check for objects that are gone took 50 to 127 ms in one frame. It now asks for each object first and walks the rest of the world in parts of 300 every 50 ms.
+- `tools/test/layer-lua.test.ts` runs the layer against a fake UI where references expire between callbacks.
+- Panel counters are kept until something is found or the points change, and the panel walk skips the collection tree of the prototype.
+- After, in three sessions with the same saves: act 2 max 25.6 ms, p95 8.3 ms; act 3 with split screen one tick of 283 ms (cause unknown, near the first model builds), otherwise 2 to 5 ms with two maps open; act 3 with the final build max 35.6 ms, median 3.8 ms, p95 13.3 ms. No `cannot set` or `lifetime` lines in the logs.
+- Verified in game: F on the mouse now refreshes the tooltip of the hovered icon at once, icons of walking characters move, the panel counters are right.
+- Prototype: when the game closed the map under an open collection, the window kept the pad. It now gives the pad back as soon as the map is not on screen (verified in game).
+- The city map can stay black on its first opening until the game loads its picture from a slow disk. Opening the map again shows it. It was so before this work.

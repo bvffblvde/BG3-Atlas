@@ -44,9 +44,9 @@ local world = {
   },
 }
 Ext = {
-  Entity = { GetAllEntitiesWithComponent = function(c) return world[c] end },
+  Entity = { GetAllEntitiesWithComponent = function(c) walks = (walks or 0) + 1 return world[c] or {} end, Get = function(id) return direct and direct[id] or nil end },
   RegisterNetListener = function(c, fn) listeners[c] = fn end,
-  Timer = { MonotonicTime = function() return 0 end },
+  Timer = { MonotonicTime = function() return 0 end, WaitFor = function(_, fn) waits = (waits or 0) + 1 if held then held[#held + 1] = fn else fn() end end },
   Events = { SessionLoaded = { Subscribe = function() end } },
   ServerNet = { BroadcastMessage = function(c, text) sent[#sent + 1] = text end },
 }
@@ -65,6 +65,19 @@ describe("Server Known", () => {
   it("names only objects that are in the world neither under their own id nor under a new one", () => {
     const objects = 'world.ServerItem = { { id = "here" }, { id = "renamed", OriginalTemplate = { OriginalTemplate = "placed" } }, { id = "x", GameObjectVisual = { RootTemplateId = "drawn" } } }';
     expect(run(["Server/Known.lua"], `(function() ${objects} listeners.BG3Atlas_Gone("", "here\\nplaced\\ndrawn\\ntaken\\nbear") return table.concat(sent, ";") end)()`, server)).toBe("gone\ntaken");
+  });
+
+  it("walks the world in parts, once for questions that come meanwhile", () => {
+    const steps = 'world.ServerItem = { { id = "a" }, { id = "b" }, { id = "c" } } world.ServerCharacter = {} BG3Atlas.Known.Chunk = 1 held = {} listeners.BG3Atlas_Gone("", "a\\nx") listeners.BG3Atlas_Gone("", "c\\ny") local early = #sent while #held > 0 do table.remove(held, 1)() end';
+    expect(run(["Server/Known.lua"], `(function() ${steps} return early .. ";" .. table.concat(sent, ";") .. ";" .. walks .. ";" .. waits end)()`, server)).toBe("0;gone\nx\ny;2;2");
+  });
+
+  it("does not walk the world for objects it can find at once", () => {
+    expect(run(["Server/Known.lua"], '(function() direct = { here = {} } listeners.BG3Atlas_Gone("", "here") return #sent .. ";" .. tostring(walks) end)()', server)).toBe("0;nil");
+  });
+
+  it("keeps quiet when the objects cannot be read any more", () => {
+    expect(run(["Server/Known.lua"], '(function() world.ServerItem = { {}, {}, {} } world.ServerCharacter = {} listeners.BG3Atlas_Gone("", "taken") return #sent end)()', server)).toBe("0");
   });
 
   it("does not answer an empty question", () => {

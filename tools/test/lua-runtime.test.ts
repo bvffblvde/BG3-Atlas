@@ -1236,3 +1236,30 @@ Ext.Events = { SessionLoaded = { Subscribe = function() end } }
     expect(check("goblin")).toBe("true");
   });
 });
+
+describe("Points.Done", () => {
+  const data = `
+BG3Atlas.Probe = { Log = function() end }
+local files = {
+  ["Client/Data/Categories.lua"] = { "chest", "book" },
+  ["Client/Data/Maps.lua"] = { { "M", 0, 0 }, { "N", 0, 0 } },
+  ["Client/Data/Points_M.lua"] = { { "a", "chest", 1, 1, "A" }, { "b", "chest", 1, 1, "B" }, { "c", "book", 1, 1, "C" } },
+  ["Client/Data/Points_N.lua"] = { { "d", "chest", 1, 1, "D" } },
+}
+Ext.Require = function(f) return files[f] end
+local found, asked = { a = true, d = true }, 0
+local function isFound(id) asked = asked + 1 return found[id] == true end
+`;
+  const done = (steps: string) => run(["Points.lua"], `(function() local P = BG3Atlas.Points ${steps} end)()`, data);
+
+  it("counts what was found on one map", () => {
+    expect(done('local d = P.Done("M", 1, isFound) return d.chest .. "," .. d.book')).toBe("1,0");
+    expect(done('return P.Done("N", 1, isFound).chest')).toBe("1");
+    expect(done('return P.Done(nil, 1, isFound).chest')).toBe("0");
+  });
+
+  it("counts again only when something was found, added or the map is another one", () => {
+    expect(done('P.Done("M", 1, isFound) P.Done("M", 1, isFound) local once = asked found.b = true local d = P.Done("M", 2, isFound) return once .. "," .. asked .. "," .. d.chest')).toBe("3,6,2");
+    expect(done('P.Done("M", 1, isFound) found.x = true P.AddDynamic("chest", { id = "x", map = "M" }) return P.Done("M", 1, isFound).chest')).toBe("2");
+  });
+});

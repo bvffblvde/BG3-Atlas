@@ -65,7 +65,7 @@ describe("mod Lua files", () => {
     const src = readFileSync(path.join(luaRoot, "Client", "Layer.lua"), "utf8");
     const boot = readFileSync(path.join(luaRoot, "BootstrapClient.lua"), "utf8");
     expect(src).toContain("function Layer.MovePoint(pt)");
-    expect(src).toContain("pointObjects[labelPid] = {}");
+    expect(src).not.toContain("pointObjects");
     expect(boot.indexOf("Client/Movers.lua")).toBeGreaterThan(boot.indexOf("Client/Layer.lua"));
   });
 
@@ -74,7 +74,7 @@ describe("mod Lua files", () => {
     expect(src.match(/Guard\.Missing\(Points\.Categories, Settings\.IsEnabled, built\)/g)?.length).toBe(1);
     expect(src).toMatch(/built = st\.built or \{\}/);
     expect(src).toMatch(/built = built,/);
-    expect(src).toMatch(/if changed and not \(hold and not rebuild\) then/);
+    expect(src).toMatch(/if changed and not hold then/);
     expect(readFileSync(path.join(luaRoot, "Client", "Corpses.lua"), "utf8")).toMatch(/if stale and BG3Atlas\.Settings\.IsEnabled\(Corpses\.Category\) then/);
   });
 
