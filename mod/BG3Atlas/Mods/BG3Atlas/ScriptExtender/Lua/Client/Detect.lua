@@ -51,7 +51,8 @@ local placed = {
     locked_door = true,
 }
 
-local noted = 4 | 8
+local story = 8
+local noted = 4 | story
 local stepped = 16
 local copied = 32
 
@@ -167,13 +168,27 @@ local function goneForGood(entry, near, entity)
     return now - missingSince[entry.id] >= Detect.GoneMs
 end
 
-local function takenBefore(entry)
-    if ((entry.flags or 0) & (noted | copied)) ~= 0 or not BG3Atlas.Live.Known() then
-        return false
+local suspects = {}
+local suspected = {}
+
+local function suspect(entry)
+    if suspected[entry.id] or not (itemCategories[entry.cat] or containerCategories[entry.cat] or entry.cat == "hidden_stash") or ((entry.flags or 0) & (story | copied)) ~= 0 then
+        return
     end
     local now = Ext.Timer.MonotonicTime()
     missingSince[entry.id] = missingSince[entry.id] or now
-    return now - missingSince[entry.id] >= Detect.GoneMs
+    if now - missingSince[entry.id] >= Detect.GoneMs then
+        suspected[entry.id] = true
+        suspects[#suspects + 1] = entry.id
+    end
+end
+
+function Detect.Suspects(max)
+    local out = {}
+    while #suspects > 0 and #out < max do
+        out[#out + 1] = table.remove(suspects)
+    end
+    return out
 end
 
 local function setOff(entry, off)
@@ -207,6 +222,9 @@ local function check(entry, near)
     end
     if not entity then
         stats.missing = stats.missing + 1
+        suspect(entry)
+    elseif entry.cat ~= "trap" then
+        missingSince[entry.id] = nil
     end
     if goneForGood(entry, near, entity) then
         mark(entry, "gone from world")
@@ -239,7 +257,6 @@ local function check(entry, near)
     end
     if itemCategories[entry.cat] then
         if entity then
-            missingSince[entry.id] = nil
             local storyless = ((entry.flags or 0) & noted) == 0
             local off = P.Get(entity, "Transform") == nil or (storyless and P.Get(entity, "OffStage") ~= nil)
             setOff(entry, off)
@@ -249,8 +266,6 @@ local function check(entry, near)
             end
         elseif near and seenInWorld[entry.id] then
             mark(entry, "gone from world")
-        elseif takenBefore(entry) then
-            mark(entry, "not in the world any more")
         end
     elseif containerCategories[entry.cat] then
         if not entity then
@@ -304,6 +319,7 @@ local function step()
     if not running then
         return
     end
+    Found.Hold()
     local ok, err = pcall(function()
         if not BG3Atlas.World.Ready() then
             return
@@ -320,6 +336,8 @@ local function step()
             seenFull = {}
             missingSince = {}
             emptySince = {}
+            suspects = {}
+            suspected = {}
         end
         local pos = BG3Atlas.Layer.PlayerPos()
         if pos then
@@ -345,6 +363,7 @@ local function step()
         end
         logStats()
     end)
+    Found.Flush()
     if not ok then
         local msg = P.Str(err)
         if msg ~= lastError then
@@ -368,6 +387,8 @@ Ext.Events.SessionLoaded:Subscribe(function()
     seenFull = {}
     missingSince = {}
     emptySince = {}
+    suspects = {}
+    suspected = {}
     queue = nil
     queueMap = nil
     Detect.Start()

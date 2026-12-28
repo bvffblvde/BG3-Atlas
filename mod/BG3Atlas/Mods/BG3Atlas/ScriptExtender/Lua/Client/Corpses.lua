@@ -30,6 +30,24 @@ local function displayName(entity)
     return name
 end
 
+function Corpses.Place(map, id, x, y, z, name)
+    if seen[id] then
+        return false
+    end
+    seen[id] = true
+    local lx, ly = Points.ToLocal(map, x, z)
+    if not lx or not ly then
+        return false
+    end
+    local building, floor = BG3Atlas.Submaps.Assign(map, x, y, z)
+    name = name or BG3Atlas.Locale.Text(BG3Atlas.Settings.Language()).corpse
+    if not Points.AddDynamic(Corpses.Category, { id = id, x = lx, y = ly, name = name, nameRu = name, flags = 0, submap = building, floor = floor, map = map }) then
+        return false
+    end
+    BG3Atlas.Detect.Add({ id = id, cat = Corpses.Category, map = map, x = lx, y = ly, name = name })
+    return true
+end
+
 local function step()
     if not BG3Atlas.World.Ready() then
         return
@@ -55,22 +73,11 @@ local function step()
                 summon = P.Get(e, "IsSummon") ~= nil,
             }
             if Corpses.Candidate(info) then
-                seen[id] = true
                 local pos = P.Pos(e)
-                local lx, ly = nil, nil
-                if pos then
-                    lx, ly = Points.ToLocal(map, pos[1], pos[3])
+                if pos and Corpses.Place(map, id, pos[1], pos[2], pos[3], displayName(e)) then
+                    added = added + 1
                 end
-                if lx and ly then
-                    local building, floor = BG3Atlas.Submaps.Assign(map, pos[1], pos[2], pos[3])
-                    local text = BG3Atlas.Locale.Text(BG3Atlas.Settings.Language())
-                    local name = displayName(e) or text.corpse
-                    local pt = { id = id, x = lx, y = ly, name = name, nameRu = name, flags = 0, submap = building, floor = floor, map = map }
-                    if Points.AddDynamic(Corpses.Category, pt) then
-                        BG3Atlas.Detect.Add({ id = id, cat = Corpses.Category, map = map, x = lx, y = ly, name = name })
-                        added = added + 1
-                    end
-                end
+                seen[id] = true
             end
         end
     end

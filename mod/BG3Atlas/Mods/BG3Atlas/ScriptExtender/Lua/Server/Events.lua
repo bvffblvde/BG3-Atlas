@@ -19,6 +19,8 @@ local function original(id)
     return ok and template ~= id and Events.Uuid(template) or nil
 end
 
+Events.Original = original
+
 local function send(kind, guid)
     local id = Events.Uuid(guid)
     if id then

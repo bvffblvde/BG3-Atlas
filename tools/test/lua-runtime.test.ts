@@ -417,6 +417,16 @@ describe("Found", () => {
     expect(run(["../Shared/Found.lua"], expr, pre('side = "server"'))).toBe("falsetruetrue");
   });
 
+  it("sends auto marks made in one go as one message", () => {
+    const expr = "(function() local F = BG3Atlas.Found F.Hold() F.SetFound('a', true) F.SetFound('b', true) F.Toggle('c') local before = #sent F.Flush() F.SetFound('d', true) return before .. ' ' .. table.concat(sent, ' ') .. tostring(F.IsFound('a')) end)()";
+    expect(run(["../Shared/Found.lua"], expr, pre(""))).toBe("1 BG3Atlas_Found|on:c BG3Atlas_Found|many:a,b BG3Atlas_Found|auto:dtrue");
+  });
+
+  it("stores many auto marks at once and keeps manual clears", () => {
+    const expr = "(function() local fn = listeners.BG3Atlas_Found fn('BG3Atlas_Found', 'off:a') fn('BG3Atlas_Found', 'many:a,b,c') return tostring(saved.Found.a) .. tostring(saved.Found.b) .. tostring(saved.Found.c) end)()";
+    expect(run(["../Shared/Found.lua"], expr, pre('side = "server"'))).toBe("falsetruetrue");
+  });
+
   it("decodes only well formed messages", () => {
     const expr = "(function() local F = BG3Atlas.Found local out = {} for _, m in ipairs({ 'on:a-1', 'off:b', 'clear:c', 'bad', 'on:', 'maybe:x' }) do local id, v = F.Decode(m) out[#out + 1] = tostring(id) .. '=' .. tostring(v) end return table.concat(out, ' ') end)()";
     expect(run(["../Shared/Found.lua"], expr, pre(""))).toBe("a-1=true b=false c=nil nil=nil nil=nil nil=nil");
@@ -705,6 +715,7 @@ local off = {}
 BG3Atlas.Points = { SetOffstage = function(id, on) off[#off + 1] = id .. "=" .. tostring(on) return true end }
 BG3Atlas.Owner = { IsOurs = function() return false end }
 Ext.Entity = { Get = function(id) if id == "hidden" then return { OffStage = {}, Transform = {} } end if id == "carried" then return { OffStage = {}, InventoryMember = {} } end if id == "there" then return { Transform = {} } end if id == "bare" then return {} end return nil end }
+Ext.Timer = { MonotonicTime = function() return 0 end }
 Ext.Events = { SessionLoaded = { Subscribe = function() end } }
 `;
   const check = (id: string, cat: string, flags = 0) => run(["Detect.lua"], `(function() BG3Atlas.Detect.Check({ id = "${id}", cat = "${cat}", flags = ${flags}, map = "M", x = 0, y = 0, name = "n" }, false) return table.concat(off, ",") end)()`, stub);
@@ -1049,37 +1060,36 @@ Ext.Entity = { Get = function(id) return { Transform = {}, HasOpened = id == "ol
   });
 });
 
-describe("Detect.Check items taken before the mod was there", () => {
+describe("Detect.Suspects", () => {
   const stub = `
-local found, now, entity, known = {}, 0, nil, true
+local found, now, entity = {}, 0, nil
 BG3Atlas.Probe = { Get = function(o, k) return o[k] end, Log = function() end, Str = tostring }
 BG3Atlas.Found = { IsFound = function() return false end, IsBlocked = function() return false end, SetFound = function(id) found[#found + 1] = id end }
 BG3Atlas.Points = { SetOffstage = function() return false end }
-BG3Atlas.Live = { Entity = function() return entity end, Known = function() return known end }
+BG3Atlas.Live = { Entity = function() return entity end, Known = function() return true end }
 Ext.Events = { SessionLoaded = { Subscribe = function() end } }
 Ext.Timer = { MonotonicTime = function() return now end }
 `;
-  const check = (steps: string, cat = "ingredient", flags = 0) => run(["Detect.lua"], `(function() local function at(t, e) now = t entity = e BG3Atlas.Detect.Check({ id = "x", cat = "${cat}", map = "M", x = 0, y = 0, name = "n", flags = ${flags} }, false) end ${steps} return table.concat(found, ",") end)()`, stub);
+  const check = (steps: string, cat = "ingredient", flags = 0) => run(["Detect.lua"], `(function() local function at(t, e) now = t entity = e BG3Atlas.Detect.Check({ id = "x", cat = "${cat}", map = "M", x = 0, y = 0, name = "n", flags = ${flags} }, false) end ${steps} return table.concat(BG3Atlas.Detect.Suspects(10), ",") .. "|" .. table.concat(found, ",") end)()`, stub);
 
-  it("marks an item that is nowhere in the world for a while", () => {
-    expect(check("at(0) at(5000)")).toBe("");
-    expect(check("at(0) at(11000)")).toBe("x");
+  it("lists an object the client misses for a while, without marking it", () => {
+    expect(check("at(0) at(5000)")).toBe("|");
+    expect(check("at(0) at(11000)")).toBe("x|");
+    expect(check("at(0) at(11000)", "chest", 1)).toBe("x|");
+    expect(check("at(0) at(11000)", "hidden_stash", 4)).toBe("x|");
   });
 
-  it("starts over when the item shows up in between", () => {
-    expect(check("at(0) at(6000, { Transform = {} }) at(12000)")).toBe("");
+  it("lists it once", () => {
+    expect(check("at(0) at(11000) BG3Atlas.Detect.Suspects(10) at(30000) at(60000)")).toBe("|");
   });
 
-  it("waits until the world is known", () => {
-    expect(check("known = false at(0) at(11000)")).toBe("");
+  it("starts over when the object shows up in between", () => {
+    expect(check("at(0) at(6000, { Transform = {} }) at(12000)")).toBe("|");
   });
 
-  it("leaves hidden items, story items and copies alone", () => {
-    for (const flags of [4, 8, 32]) expect(check("at(0) at(11000)", "ingredient", flags)).toBe("");
-  });
-
-  it("does not guess about chests and bodies", () => {
-    for (const cat of ["chest", "remains", "fallen"]) expect(check("at(0) at(11000)", cat)).toBe("");
+  it("leaves story items, copies and people alone", () => {
+    for (const flags of [8, 32]) expect(check("at(0) at(11000)", "ingredient", flags)).toBe("|");
+    expect(check("at(0) at(11000)", "lever")).toBe("|");
   });
 });
 

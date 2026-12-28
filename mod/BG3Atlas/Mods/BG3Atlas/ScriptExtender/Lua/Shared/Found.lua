@@ -16,6 +16,7 @@ Ext.Vars.RegisterModVariable(Found.ModUuid, Found.Var, {
 
 local cache = nil
 local autos = {}
+local held = nil
 local synced = false
 local version = 0
 
@@ -97,6 +98,35 @@ function Found.Apply(stored, id, value, auto)
     return copy
 end
 
+Found.Batch = 100
+
+function Found.ApplyMany(stored, ids)
+    local copy = {}
+    if type(stored) == "table" then
+        for k, on in pairs(stored) do
+            copy[k] = on
+        end
+    end
+    for _, id in ipairs(ids) do
+        if copy[id] ~= false then
+            copy[id] = true
+        end
+    end
+    return copy
+end
+
+function Found.DecodeMany(payload)
+    local list = type(payload) == "string" and payload:match("^many:(.+)$")
+    if not list then
+        return nil
+    end
+    local ids = {}
+    for id in list:gmatch("[^,]+") do
+        ids[#ids + 1] = id
+    end
+    return ids
+end
+
 function Found.Prime()
     load()
 end
@@ -118,6 +148,10 @@ local function store(id, value, auto)
     autos[id] = auto or nil
     version = version + 1
     if Ext.IsClient() then
+        if held and auto and value then
+            held[#held + 1] = id
+            return
+        end
         local ok, err = pcall(Ext.ClientNet.PostMessageToServer, Found.Channel, Found.Encode(id, value, auto))
         if not ok and BG3Atlas.Probe then
             BG3Atlas.Probe.Log("found message failed: " .. tostring(err))
@@ -127,6 +161,18 @@ local function store(id, value, auto)
     local v = vars()
     if v then
         v[Found.Var] = Found.Apply(v[Found.Var], id, value, auto)
+    end
+end
+
+function Found.Hold()
+    held = held or {}
+end
+
+function Found.Flush()
+    local ids = held or {}
+    held = nil
+    for i = 1, #ids, Found.Batch do
+        Ext.ClientNet.PostMessageToServer(Found.Channel, "many:" .. table.concat(ids, ",", i, math.min(#ids, i + Found.Batch - 1)))
     end
 end
 
@@ -183,12 +229,19 @@ end
 function Found.Reset()
     cache = nil
     autos = {}
+    held = nil
     synced = false
     version = version + 1
 end
 
 if Ext.IsServer() then
     Ext.RegisterNetListener(Found.Channel, function(_, payload)
+        local many = Found.DecodeMany(payload)
+        local all = many and vars()
+        if all then
+            all[Found.Var] = Found.ApplyMany(all[Found.Var], many)
+            return
+        end
         local id, value, auto = Found.Decode(payload)
         if not id then
             return
