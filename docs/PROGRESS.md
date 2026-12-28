@@ -272,6 +272,18 @@ To build:
   - Bags Bags Bags: containers sold by vendors in all three acts.
   - Many gear mods only add stock to vanilla traders or the tutorial chest, so a "this trader sells modded items" mark may be more useful than new points.
 
+## Ideas for the next iteration (2026-12-28)
+
+Wanted by the maintainer:
+
+- Quest rewards: a whole section of its own, built like the collection. What is known about the data is in "Research for 1.4: unique items and story rewards" (23 reward tables, 26 names, the giver has to be matched by hand).
+- Lower City vaults and basements off the surface map (already on the README roadmap).
+- Items from other mods: a separate tab in the collection. Needs a runtime scan through Script Extender, see "Modded content" in the backlog above.
+
+Proposed, no answer yet:
+
+- Before leaving an act: valuable items that are not found yet. Together with StoryBook (quests and choices that close) and Heartbook (romance steps that will be lost).
+
 ## Crash when switching from pad to mouse (2026-11-18, unverified fix)
 
 - One crash in play at 18:13 local, about a second after a pad screenshot with the map open (large panel, legend shown again after three size changes). No Lua error in the log, the game itself crashed (access violation, Script Extender on the stack). MCM and Heartbook were also loaded.
